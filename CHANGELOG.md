@@ -1,8 +1,8 @@
 # Changelog
 
-## [v0.0.1](https://github.com/geertmeersman/xtra/tree/v0.0.1) (2026-12-19)
+## [v1.1.0](https://github.com/geertmeersman/xtra/tree/v1.1.0) (2026-12-19)
 
-[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.0.0...v0.0.1)
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.0.0...v1.1.0)
 
 **Merged pull requests:**
 
