@@ -1,5 +1,6 @@
 """Client for the Xtra (Colruyt Group) website API."""
 
+import contextlib
 import re
 import json
 import logging
@@ -348,10 +349,8 @@ class XtraClient:
                         set_cookies = resp.headers.getall("Set-Cookie", [])
                         body_preview = ""
                         if resp.status >= 400:
-                            try:
+                            with contextlib.suppress(Exception):
                                 body_preview = (await resp.text())[:200]
-                            except Exception:
-                                pass
                         _LOGGER.debug("profiel callback step -> %s loc=%s set-cookie=%s body=%r",
                                       resp.status, loc[:80], [c.split(";")[0][:40] for c in set_cookies], body_preview)
                         for ch in set_cookies:
@@ -541,18 +540,22 @@ class XtraClient:
             raise XtraApiError(f"Request failed: {err}") from err
 
     async def get_profile(self) -> dict:
+        """Fetch profile data."""
         data = await self._fetch_remix("home", ROUTE_ROOT)
         return data.get("profile", {})
 
     async def get_receipts(self) -> dict:
+        """Fetch receipts data."""
         data = await self._fetch_remix("receipts", ROUTE_RECEIPTS)
         return data.get("receiptsResponse", {})
 
     async def get_gift_cards(self) -> dict:
+        """Fetch gift cards data."""
         data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
         return data.get("giftCards", {})
 
     async def get_data(self, previous: dict | None = None) -> dict:
+        """Fetch all data, using cache where possible."""
         result = {"timestamp": datetime.now().isoformat()}
         # After restart: __session may be expired, try silent flow first
         if not self._session:
