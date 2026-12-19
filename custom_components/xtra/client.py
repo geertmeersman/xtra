@@ -1,6 +1,5 @@
 """Client for the Xtra (Colruyt Group) website API."""
 
-import contextlib
 import re
 import json
 import logging
@@ -197,7 +196,7 @@ class XtraClient:
                     raise XtraAuthError("sms_rate_limit")
                 raise XtraAuthError(f"SMS request failed: {sms_result}")
 
-        _LOGGER.info("SMS sent to %s", masked_phone)
+        _LOGGER.info("SMS sent")  # phone number omitted to avoid logging PII
         return {
             "csrf2": csrf2,
             "trans_id2": trans_id2,
@@ -311,8 +310,7 @@ class XtraClient:
         ) as resp:
             self._extract_cookies(resp)
             authorize_url = resp.headers.get("Location", "")
-            _LOGGER.debug("profiel /login -> %s -> %s set-cookie=%s", resp.status, authorize_url[:80],
-                          [c.split(";")[0][:40] for c in resp.headers.getall("Set-Cookie", [])])
+            _LOGGER.debug("profiel /login -> %s -> %s", resp.status, authorize_url[:80])
 
         if authorize_url and "login.myxtra.be" in authorize_url:
             async with http.get(
@@ -346,14 +344,9 @@ class XtraClient:
                     ) as resp:
                         self._extract_cookies(resp)
                         loc = resp.headers.get("Location", "")
-                        set_cookies = resp.headers.getall("Set-Cookie", [])
-                        body_preview = ""
-                        if resp.status >= 400:
-                            with contextlib.suppress(Exception):
-                                body_preview = (await resp.text())[:200]
-                        _LOGGER.debug("profiel callback step -> %s loc=%s set-cookie=%s body=%r",
-                                      resp.status, loc[:80], [c.split(";")[0][:40] for c in set_cookies], body_preview)
-                        for ch in set_cookies:
+                        _LOGGER.debug("profiel callback step -> %s loc=%s",
+                                      resp.status, loc[:80])
+                        for ch in resp.headers.getall("Set-Cookie", []):
                             if "__session=" in ch and "__session--bff" not in ch:
                                 val = ch.split("__session=")[1].split(";")[0]
                                 self._session = urllib.parse.unquote(val)
