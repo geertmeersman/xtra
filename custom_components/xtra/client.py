@@ -346,7 +346,7 @@ class XtraClient:
                         loc = resp.headers.get("Location", "")
                         _LOGGER.debug("profiel callback step -> %s loc=%s",
                                       resp.status, loc[:80])
-                        for ch in set_cookies:
+                        for ch in resp.headers.getall("Set-Cookie", []):
                             if "__session=" in ch and "__session--bff" not in ch:
                                 val = ch.split("__session=")[1].split(";")[0]
                                 self._session = urllib.parse.unquote(val)
