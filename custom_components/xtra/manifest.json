@@ -3,10 +3,11 @@
   "name": "Xtra (Colruyt Group)",
   "codeowners": ["@geertmeersman"],
   "config_flow": true,
-  "dependencies": ["http"],
+  "dependencies": ["http", "lovelace"],
   "documentation": "https://github.com/geertmeersman/xtra",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/geertmeersman/xtra/issues",
   "requirements": [],
   "version": "v1.0.0"
 }

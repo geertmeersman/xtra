@@ -32,7 +32,8 @@ BROWSER_HEADERS = {
 class XtraClient:
     """Client for the Xtra website API using session-based auth."""
 
-    def __init__(self, hass, username: str, password: str, session_bff: str = None, session: str = None):
+    def __init__(self, hass, username: str, password: str, session_bff: str = None, session: str = None) -> None:
+        """Initialize the Xtra client."""
         self.hass = hass
         self.username = username
         self.password = password
@@ -42,6 +43,7 @@ class XtraClient:
         self._b2c_cookies: dict = {}
 
     async def _get_http(self) -> aiohttp.ClientSession:
+        """Return the aiohttp session, creating it if needed."""
         if self._http is None or self._http.closed:
             self._http = aiohttp.ClientSession(
                 headers=BROWSER_HEADERS,
@@ -58,9 +60,11 @@ class XtraClient:
                 self._b2c_cookies[k.strip()] = v.strip()
 
     def _b2c_cookie_header(self) -> str:
+        """Return all B2C cookies as a Cookie header string."""
         return "; ".join(f"{k}={v}" for k, v in self._b2c_cookies.items())
 
     def _cookie_header(self) -> str:
+        """Return session cookies as a Cookie header string."""
         parts = []
         if self._session:
             parts.append(f"__session={urllib.parse.unquote(self._session)}")
@@ -68,11 +72,13 @@ class XtraClient:
             parts.append(f"__session--bff={self._session_bff}")
         return "; ".join(parts)
 
-    async def close(self):
+    async def close(self) -> None:
+        """Close the aiohttp session."""
         if self._http and not self._http.closed:
             await self._http.close()
 
     def get_session_cookies(self) -> dict:
+        """Return current session cookies."""
         return {
             "session_bff": self._session_bff,
             "session": self._session,
@@ -560,17 +566,16 @@ class XtraClient:
         profile_age_hours = 0
         if prev_ts:
             try:
-                from datetime import timezone
                 age = datetime.now() - datetime.fromisoformat(prev_ts)
                 profile_age_hours = age.total_seconds() / 3600
-            except Exception:
+            except ValueError:
                 pass
         if not previous or profile_age_hours >= 24:
             try:
                 result["profile"] = await self.get_profile()
             except XtraAuthError:
                 raise
-            except Exception as err:
+            except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Failed to fetch profile: %s", err)
                 result["profile"] = (previous or {}).get("profile", {})
         else:

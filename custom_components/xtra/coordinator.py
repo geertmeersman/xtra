@@ -21,7 +21,8 @@ STORAGE_VERSION = 1
 class XtraCoordinator(DataUpdateCoordinator):
     """Coordinator to fetch data from Xtra API."""
 
-    def __init__(self, hass: HomeAssistant, client: XtraClient, entry: ConfigEntry, dev_reg: dr.DeviceRegistry):
+    def __init__(self, hass: HomeAssistant, client: XtraClient, entry: ConfigEntry, dev_reg: dr.DeviceRegistry) -> None:
+        """Initialize the coordinator."""
         super().__init__(
             hass,
             _LOGGER,
