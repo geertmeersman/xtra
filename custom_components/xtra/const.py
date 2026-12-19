@@ -53,7 +53,7 @@ CARD_REGISTERED = "card_registered"
 
 # Config keys
 CONF_USERNAME = "username"
-CONF_PASSWORD = "password"
+CONF_PASSWORD = "password"  # nosec B105
 CONF_SESSION_BFF = "session_bff"
 CONF_SESSION = "session"
 CONF_B2C_COOKIES = "b2c_cookies"
