@@ -42,7 +42,7 @@ BFF_PROFILE_URL = f"{BFF_BASE_URL}/xtra/authentication/v1/user/profile"
 BFF_USERCONSENT_URL = f"{BFF_BASE_URL}/xtra/authentication/v1/userconsent"
 
 # Update interval
-DEFAULT_SCAN_INTERVAL = 300  # 5 minutes
+DEFAULT_SCAN_INTERVAL = 900  # 15 minutes
 
 # Frontend card
 CARD_FILENAME = "xtra-card.js"

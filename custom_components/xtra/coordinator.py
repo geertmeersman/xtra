@@ -43,7 +43,7 @@ class XtraCoordinator(DataUpdateCoordinator):
     async def _async_update_data(self):
         """Fetch data from Xtra API."""
         try:
-            data = await self.client.get_data()
+            data = await self.client.get_data(previous=self.data)
 
             # Persist updated session cookies if they changed
             cookies = self.client.get_session_cookies()
