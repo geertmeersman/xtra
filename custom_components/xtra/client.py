@@ -1,5 +1,6 @@
 """Client for the Xtra (Colruyt Group) website API."""
 
+import contextlib
 import re
 import json
 import logging
@@ -32,7 +33,8 @@ BROWSER_HEADERS = {
 class XtraClient:
     """Client for the Xtra website API using session-based auth."""
 
-    def __init__(self, hass, username: str, password: str, session_bff: str = None, session: str = None):
+    def __init__(self, hass, username: str, password: str, session_bff: str = None, session: str = None) -> None:
+        """Initialize the Xtra client."""
         self.hass = hass
         self.username = username
         self.password = password
@@ -42,6 +44,7 @@ class XtraClient:
         self._b2c_cookies: dict = {}
 
     async def _get_http(self) -> aiohttp.ClientSession:
+        """Return the aiohttp session, creating it if needed."""
         if self._http is None or self._http.closed:
             self._http = aiohttp.ClientSession(
                 headers=BROWSER_HEADERS,
@@ -58,9 +61,11 @@ class XtraClient:
                 self._b2c_cookies[k.strip()] = v.strip()
 
     def _b2c_cookie_header(self) -> str:
+        """Return all B2C cookies as a Cookie header string."""
         return "; ".join(f"{k}={v}" for k, v in self._b2c_cookies.items())
 
     def _cookie_header(self) -> str:
+        """Return session cookies as a Cookie header string."""
         parts = []
         if self._session:
             parts.append(f"__session={urllib.parse.unquote(self._session)}")
@@ -68,11 +73,13 @@ class XtraClient:
             parts.append(f"__session--bff={self._session_bff}")
         return "; ".join(parts)
 
-    async def close(self):
+    async def close(self) -> None:
+        """Close the aiohttp session."""
         if self._http and not self._http.closed:
             await self._http.close()
 
     def get_session_cookies(self) -> dict:
+        """Return current session cookies."""
         return {
             "session_bff": self._session_bff,
             "session": self._session,
@@ -342,10 +349,8 @@ class XtraClient:
                         set_cookies = resp.headers.getall("Set-Cookie", [])
                         body_preview = ""
                         if resp.status >= 400:
-                            try:
+                            with contextlib.suppress(Exception):
                                 body_preview = (await resp.text())[:200]
-                            except Exception:
-                                pass
                         _LOGGER.debug("profiel callback step -> %s loc=%s set-cookie=%s body=%r",
                                       resp.status, loc[:80], [c.split(";")[0][:40] for c in set_cookies], body_preview)
                         for ch in set_cookies:
@@ -535,18 +540,22 @@ class XtraClient:
             raise XtraApiError(f"Request failed: {err}") from err
 
     async def get_profile(self) -> dict:
+        """Fetch profile data."""
         data = await self._fetch_remix("home", ROUTE_ROOT)
         return data.get("profile", {})
 
     async def get_receipts(self) -> dict:
+        """Fetch receipts data."""
         data = await self._fetch_remix("receipts", ROUTE_RECEIPTS)
         return data.get("receiptsResponse", {})
 
     async def get_gift_cards(self) -> dict:
+        """Fetch gift cards data."""
         data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
         return data.get("giftCards", {})
 
-    async def get_data(self) -> dict:
+    async def get_data(self, previous: dict | None = None) -> dict:
+        """Fetch all data, using cache where possible."""
         result = {"timestamp": datetime.now().isoformat()}
         # After restart: __session may be expired, try silent flow first
         if not self._session:
@@ -554,16 +563,62 @@ class XtraClient:
             http = await self._get_http()
             await self._get_session_cookie(http)
         await self._do_stepup()
-        for key, method in [
-            ("profile", self.get_profile),
-            ("receipts", self.get_receipts),
-            ("gift_cards", self.get_gift_cards),
-        ]:
+
+        # Profile: fetch once per day
+        prev_ts = (previous or {}).get("timestamp", "")
+        profile_age_hours = 0
+        if prev_ts:
             try:
-                result[key] = await method()
+                age = datetime.now() - datetime.fromisoformat(prev_ts)
+                profile_age_hours = age.total_seconds() / 3600
+            except ValueError:
+                pass
+        if not previous or profile_age_hours >= 24:
+            try:
+                result["profile"] = await self.get_profile()
             except XtraAuthError:
                 raise
-            except Exception as err:
-                _LOGGER.warning("Failed to fetch %s: %s", key, err)
-                result[key] = {"error": str(err)}
+            except Exception as err:  # noqa: BLE001
+                _LOGGER.warning("Failed to fetch profile: %s", err)
+                result["profile"] = (previous or {}).get("profile", {})
+        else:
+            result["profile"] = previous["profile"]
+            _LOGGER.debug("Profile cached (age %.1fh < 24h)", profile_age_hours)
+
+        # Receipts: fetch only if count changed or no previous data
+        try:
+            receipts_data = await self._fetch_remix("receipts", ROUTE_RECEIPTS)
+            receipts = receipts_data.get("receiptsResponse", {})
+            new_count = receipts.get("totalCount")
+            prev_count = (previous or {}).get("receipts", {}).get("totalCount")
+            if new_count != prev_count or not previous:
+                result["receipts"] = receipts
+                _LOGGER.debug("Receipts refreshed (count: %s -> %s)", prev_count, new_count)
+            else:
+                result["receipts"] = previous["receipts"]
+                _LOGGER.debug("Receipts cached (count unchanged: %s)", new_count)
+        except XtraAuthError:
+            raise
+        except Exception as err:
+            _LOGGER.warning("Failed to fetch receipts: %s", err)
+            result["receipts"] = (previous or {}).get("receipts", {})
+
+        # Gift cards: fetch only if count changed or no previous data
+        try:
+            gc_data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
+            gift_cards = gc_data.get("giftCards", {})
+            new_gc_count = len(gift_cards.get("validGiftCards", []))
+            prev_gc_count = len((previous or {}).get("gift_cards", {}).get("validGiftCards", []))
+            if new_gc_count != prev_gc_count or not previous:
+                result["gift_cards"] = gift_cards
+                _LOGGER.debug("Gift cards refreshed (count: %s -> %s)", prev_gc_count, new_gc_count)
+            else:
+                result["gift_cards"] = previous["gift_cards"]
+                _LOGGER.debug("Gift cards cached (count unchanged: %s)", new_gc_count)
+        except XtraAuthError:
+            raise
+        except Exception as err:
+            _LOGGER.warning("Failed to fetch gift_cards: %s", err)
+            result["gift_cards"] = (previous or {}).get("gift_cards", {})
+
         return result

@@ -6,7 +6,6 @@ import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
-from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from .client import XtraClient
 from .const import CONF_B2C_COOKIES, CONF_SESSION_BFF, CONF_SESSION, DOMAIN
@@ -20,7 +19,8 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
 
-    def __init__(self):
+    def __init__(self) -> None:
+        """Initialize the config flow."""
         self._username = None
         self._password = None
         self._login_state = None

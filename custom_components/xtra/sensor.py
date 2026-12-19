@@ -52,18 +52,20 @@ class XtraProfileSensor(XtraEntity, SensorEntity):
     _attr_name = "Profile"
     _attr_icon = "mdi:account-card"
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the profile sensor."""
         super().__init__(coordinator, "profile")
 
     @property
-    def native_value(self):
+    def native_value(self) -> str | None:
+        """Return the card number."""
         profile = (self.coordinator.data or {}).get("profile", {})
         return profile.get("cbhId")
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict:
+        """Return profile attributes."""
         profile = (self.coordinator.data or {}).get("profile", {})
-        phone = next(iter(profile.get("phone", [])), {})
         addr = profile.get("formattedAddress", {})
         return {
             "first_name": profile.get("firstName"),
@@ -85,11 +87,13 @@ class XtraReceiptCountSensor(XtraEntity, SensorEntity):
     _attr_icon = "mdi:receipt-text"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the receipt count sensor."""
         super().__init__(coordinator, "receipt_count")
 
     @property
-    def native_value(self):
+    def native_value(self) -> int | None:
+        """Return the total receipt count."""
         receipts = (self.coordinator.data or {}).get("receipts", {})
         return receipts.get("totalCount")
 
@@ -102,10 +106,12 @@ class XtraLastReceiptSensor(XtraEntity, SensorEntity):
     _attr_native_unit_of_measurement = CURRENCY_EURO
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the last receipt sensor."""
         super().__init__(coordinator, "last_receipt")
 
-    def _get_latest(self):
+    def _get_latest(self) -> dict:
+        """Return the latest receipt item."""
         receipts = (self.coordinator.data or {}).get("receipts", {})
         sections = receipts.get("sections", [])
         if sections and sections[0].get("items"):
@@ -113,12 +119,14 @@ class XtraLastReceiptSensor(XtraEntity, SensorEntity):
         return {}
 
     @property
-    def native_value(self):
+    def native_value(self) -> float | None:
+        """Return the last receipt amount."""
         item = self._get_latest()
         return item.get("totalPriceInclVAT")
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict:
+        """Return last receipt attributes."""
         item = self._get_latest()
         return {
             "shop": item.get("commercialName"),
@@ -136,11 +144,13 @@ class XtraLastReceiptDiscountSensor(XtraEntity, SensorEntity):
     _attr_native_unit_of_measurement = CURRENCY_EURO
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the last receipt discount sensor."""
         super().__init__(coordinator, "last_receipt_discount")
 
     @property
-    def native_value(self):
+    def native_value(self) -> float | None:
+        """Return the last receipt discount."""
         receipts = (self.coordinator.data or {}).get("receipts", {})
         sections = receipts.get("sections", [])
         if sections and sections[0].get("items"):
@@ -155,11 +165,13 @@ class XtraGiftCardCountSensor(XtraEntity, SensorEntity):
     _attr_icon = "mdi:ticket-percent"
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the gift card count sensor."""
         super().__init__(coordinator, "gift_card_count")
 
     @property
-    def native_value(self):
+    def native_value(self) -> int | None:
+        """Return the number of active gift cards."""
         gift_cards = (self.coordinator.data or {}).get("gift_cards", {})
         valid = gift_cards.get("validGiftCards", [])
         return len(valid) if isinstance(valid, list) else None
@@ -173,21 +185,25 @@ class XtraGiftCardBalanceSensor(XtraEntity, SensorEntity):
     _attr_native_unit_of_measurement = CURRENCY_EURO
     _attr_state_class = SensorStateClass.MEASUREMENT
 
-    def __init__(self, coordinator: XtraCoordinator):
+    def __init__(self, coordinator: XtraCoordinator) -> None:
+        """Initialize the gift card balance sensor."""
         super().__init__(coordinator, "gift_card_balance")
 
-    def _valid_cards(self):
+    def _valid_cards(self) -> list:
+        """Return list of valid gift cards."""
         gift_cards = (self.coordinator.data or {}).get("gift_cards", {})
         valid = gift_cards.get("validGiftCards", [])
         return valid if isinstance(valid, list) else []
 
     @property
-    def native_value(self):
+    def native_value(self) -> float:
+        """Return the total gift card balance."""
         total = sum(c.get("availableBudget", 0) or 0 for c in self._valid_cards())
         return round(total, 2)
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict:
+        """Return gift card attributes."""
         return {
             "cards": [
                 {
