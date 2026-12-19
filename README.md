@@ -1,7 +1,7 @@
 <img src="https://github.com/geertmeersman/xtra/raw/main/custom_components/xtra/brand/logo.png"
      alt="Xtra Logo"
      align="right"
-     style="width: 200px; margin-right: 10px;" />
+     width="200" />
 
 # Xtra (Colruyt Group) for Home Assistant
 
