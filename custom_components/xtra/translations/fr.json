@@ -1,0 +1,42 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Xtra (Colruyt Group)",
+        "description": "Connectez-vous avec votre compte Xtra. Vous recevrez un code SMS sur votre numéro de téléphone lié.",
+        "data": {
+          "username": "Adresse e-mail",
+          "password": "Mot de passe"
+        }
+      },
+      "mfa": {
+        "title": "Vérification SMS",
+        "description": "Entrez le code de vérification envoyé par SMS au {phone}.",
+        "data": {
+          "sms_code": "Code SMS"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Ré-authentification Xtra",
+        "description": "Votre session pour {username} a expiré. Cliquez sur confirmer pour recevoir un nouveau code SMS.",
+        "data": {}
+      },
+      "reauth_mfa": {
+        "title": "Vérification SMS",
+        "description": "Entrez le code de vérification envoyé par SMS au {phone}.",
+        "data": {
+          "sms_code": "Code SMS"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Identifiants ou code de vérification invalides.",
+      "cannot_connect": "Impossible de se connecter à l'API Xtra.",
+      "sms_rate_limit": "Trop de tentatives SMS. Veuillez attendre quelques minutes et réessayer."
+    },
+    "abort": {
+      "already_configured": "Ce compte est déjà configuré.",
+      "reauth_successful": "Ré-authentification réussie."
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "domain": "xtra",
+  "name": "Xtra (Colruyt Group)",
+  "codeowners": ["@geertmeersman"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/geertmeersman/xtra",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "v1.0.0"
+}
