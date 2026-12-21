@@ -1,19 +1,19 @@
 """Client for the Xtra (Colruyt Group) website API."""
 
-import re
+from datetime import datetime
 import json
 import logging
+import re
 import urllib.parse
-from datetime import datetime
 
 import aiohttp
 
 from .const import (
     BFF_BASE_URL,
     PROFIEL_BASE_URL,
-    ROUTE_ROOT,
-    ROUTE_RECEIPTS,
     ROUTE_GIFT_CARDS,
+    ROUTE_RECEIPTS,
+    ROUTE_ROOT,
 )
 from .exceptions import XtraApiError, XtraAuthError
 
@@ -32,7 +32,14 @@ BROWSER_HEADERS = {
 class XtraClient:
     """Client for the Xtra website API using session-based auth."""
 
-    def __init__(self, hass, username: str, password: str, session_bff: str = None, session: str = None) -> None:
+    def __init__(
+        self,
+        hass,
+        username: str,
+        password: str,
+        session_bff: str = None,
+        session: str = None,
+    ) -> None:
         """Initialize the Xtra client."""
         self.hass = hass
         self.username = username
@@ -97,8 +104,12 @@ class XtraClient:
         self._b2c_cookies = {}
 
         # Step 1: BFF /login - clean request, captures initial __session--bff with state/nonce
-        bff_login_url = f"{BFF_BASE_URL}/login?redirectUrl=https%3A%2F%2Fwww.mijnxtra.be%2Fhome"
-        async with http.get(bff_login_url, allow_redirects=False, headers={"Accept": "text/html"}) as resp:
+        bff_login_url = (
+            f"{BFF_BASE_URL}/login?redirectUrl=https%3A%2F%2Fwww.mijnxtra.be%2Fhome"
+        )
+        async with http.get(
+            bff_login_url, allow_redirects=False, headers={"Accept": "text/html"}
+        ) as resp:
             authorize_url = resp.headers.get("Location", "")
             # Capture initial __session--bff (contains BFF state/nonce for callback validation)
             for cookie_header in resp.headers.getall("Set-Cookie", []):
@@ -107,7 +118,9 @@ class XtraClient:
                     self._b2c_cookies["__session--bff"] = val
 
         if not authorize_url or "login.myxtra.be" not in authorize_url:
-            raise XtraAuthError(f"Could not get authorize URL from BFF (got: {authorize_url[:100]!r})")
+            raise XtraAuthError(
+                f"Could not get authorize URL from BFF (got: {authorize_url[:100]!r})"
+            )
 
         # Step 2: Load B2C login page
         async with http.get(authorize_url, headers={"Accept": "text/html"}) as resp:
@@ -115,18 +128,26 @@ class XtraClient:
             html = await resp.text()
             login_url = str(resp.url)
 
-        m = re.search(r'var SETTINGS = ({.*?});', html, re.DOTALL)
+        m = re.search(r"var SETTINGS = ({.*?});", html, re.DOTALL)
         if not m:
             raise XtraAuthError("Could not parse B2C login page")
         s = json.loads(m.group(1))
-        csrf, trans_id, tenant_path, policy, api = s["csrf"], s["transId"], s["hosts"]["tenant"], s["hosts"]["policy"], s["api"]
+        csrf, trans_id, tenant_path, policy, api = (
+            s["csrf"],
+            s["transId"],
+            s["hosts"]["tenant"],
+            s["hosts"]["policy"],
+            s["api"],
+        )
 
         # Step 3: Submit credentials
-        payload = urllib.parse.urlencode({
-            "request_type": "RESPONSE",
-            "signInName": self.username,
-            "password": self.password,
-        })
+        payload = urllib.parse.urlencode(
+            {
+                "request_type": "RESPONSE",
+                "signInName": self.username,
+                "password": self.password,
+            }
+        )
         async with http.post(
             f"https://login.myxtra.be{tenant_path}/SelfAsserted?tx={trans_id}&p={policy}",
             data=payload,
@@ -136,7 +157,7 @@ class XtraClient:
                 "Referer": login_url,
                 "Origin": "https://login.myxtra.be",
                 "Cookie": self._b2c_cookie_header(),
-            }
+            },
         ) as resp:
             self._extract_cookies(resp)
             body = await resp.text()
@@ -152,38 +173,52 @@ class XtraClient:
             f"https://login.myxtra.be{tenant_path}/api/{api}/confirmed"
             f"?rememberMe=false&csrf_token={urllib.parse.quote(csrf)}&tx={trans_id}&p={policy}"
         )
-        async with http.get(confirmed_url, headers={"Accept": "text/html", "Cookie": self._b2c_cookie_header()}) as resp:
+        async with http.get(
+            confirmed_url,
+            headers={"Accept": "text/html", "Cookie": self._b2c_cookie_header()},
+        ) as resp:
             self._extract_cookies(resp)
             mfa_html = await resp.text()
             mfa_url = str(resp.url)
 
-        m2 = re.search(r'var SETTINGS = ({.*?});', mfa_html, re.DOTALL)
-        m_uv = re.search(r'var UV_PHONE = ({.*?});', mfa_html, re.DOTALL)
+        m2 = re.search(r"var SETTINGS = ({.*?});", mfa_html, re.DOTALL)
+        m_uv = re.search(r"var UV_PHONE = ({.*?});", mfa_html, re.DOTALL)
         if not m2 or not m_uv:
             raise XtraAuthError("Could not parse MFA page")
         s2 = json.loads(m2.group(1))
         uv = json.loads(m_uv.group(1))
 
-        csrf2, trans_id2, tenant_path2, policy2, api2 = s2["csrf"], s2["transId"], s2["hosts"]["tenant"], s2["hosts"]["policy"], s2["api"]
-        verify_url = f"https://login.myxtra.be{tenant_path2}/{api2}?tx={trans_id2}&p={policy2}"
+        csrf2, trans_id2, tenant_path2, policy2, api2 = (
+            s2["csrf"],
+            s2["transId"],
+            s2["hosts"]["tenant"],
+            s2["hosts"]["policy"],
+            s2["api"],
+        )
+        verify_url = (
+            f"https://login.myxtra.be{tenant_path2}/{api2}?tx={trans_id2}&p={policy2}"
+        )
         phone_id = uv["PhoneNumbers"][0]["Id"]
         masked_phone = uv["PhoneNumbers"][0]["MaskedNumber"]
 
         # Step 5: Request SMS
-        sms_payload = urllib.parse.urlencode({
-            "request_type": "VERIFICATION_REQUEST",
-            "auth_type": "onewaysms",
-            "id": str(phone_id),
-        })
+        sms_payload = urllib.parse.urlencode(
+            {
+                "request_type": "VERIFICATION_REQUEST",
+                "auth_type": "onewaysms",
+                "id": str(phone_id),
+            }
+        )
         async with http.post(
-            verify_url, data=sms_payload,
+            verify_url,
+            data=sms_payload,
             headers={
                 "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                 "X-CSRF-TOKEN": csrf2,
                 "Referer": mfa_url,
                 "Origin": "https://login.myxtra.be",
                 "Cookie": self._b2c_cookie_header(),
-            }
+            },
         ) as resp:
             self._extract_cookies(resp)
             body = await resp.text()
@@ -221,19 +256,22 @@ class XtraClient:
         verify_url = login_state["verify_url"]
 
         # Validate SMS code
-        val_payload = urllib.parse.urlencode({
-            "request_type": "VALIDATION_REQUEST",
-            "verification_code": sms_code,
-        })
+        val_payload = urllib.parse.urlencode(
+            {
+                "request_type": "VALIDATION_REQUEST",
+                "verification_code": sms_code,
+            }
+        )
         async with http.post(
-            verify_url, data=val_payload,
+            verify_url,
+            data=val_payload,
             headers={
                 "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                 "X-CSRF-TOKEN": csrf2,
                 "Referer": mfa_url,
                 "Origin": "https://login.myxtra.be",
                 "Cookie": self._b2c_cookie_header(),
-            }
+            },
         ) as resp:
             self._extract_cookies(resp)
             body = await resp.text()
@@ -260,7 +298,7 @@ class XtraClient:
                     "Accept": "text/html",
                     "Referer": "https://login.myxtra.be/",
                     "Cookie": self._b2c_cookie_header(),
-                }
+                },
             ) as resp:
                 self._extract_cookies(resp)
                 location = resp.headers.get("Location", "")
@@ -285,12 +323,16 @@ class XtraClient:
             headers={
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Referer": "https://login.myxtra.be/",
-                "Cookie": f"__session--bff={initial_session_bff}" if initial_session_bff else "",
+                "Cookie": (
+                    f"__session--bff={initial_session_bff}"
+                    if initial_session_bff
+                    else ""
+                ),
                 "Sec-Fetch-Dest": "document",
                 "Sec-Fetch-Mode": "navigate",
                 "Sec-Fetch-Site": "cross-site",
                 "Upgrade-Insecure-Requests": "1",
-            }
+            },
         ) as resp:
             _LOGGER.debug("BFF callback status: %s", resp.status)
             for cookie_header in resp.headers.getall("Set-Cookie", []):
@@ -320,12 +362,20 @@ class XtraClient:
             ) as resp:
                 self._extract_cookies(resp)
                 callback_url = resp.headers.get("Location", "")
-                _LOGGER.debug("B2C authorize -> %s -> %s", resp.status, callback_url[:80])
+                _LOGGER.debug(
+                    "B2C authorize -> %s -> %s", resp.status, callback_url[:80]
+                )
 
-            if resp.status == 302 and "profiel.mijnxtra.be/callback" in callback_url and "code=" in callback_url:
+            if (
+                resp.status == 302
+                and "profiel.mijnxtra.be/callback" in callback_url
+                and "code=" in callback_url
+            ):
                 _LOGGER.debug("profiel callback URL: %s", callback_url[:200])
                 cookie_str = self._b2c_cookie_header()
-                _LOGGER.debug("profiel callback cookies: %s", list(self._b2c_cookies.keys()))
+                _LOGGER.debug(
+                    "profiel callback cookies: %s", list(self._b2c_cookies.keys())
+                )
                 # Follow manually like xtra_combined.py - aiohttp DummyCookieJar doesn't handle redirects
                 current = callback_url
                 for _ in range(5):
@@ -340,12 +390,13 @@ class XtraClient:
                             "Sec-Fetch-Mode": "navigate",
                             "Sec-Fetch-Site": "cross-site",
                             "Upgrade-Insecure-Requests": "1",
-                        }
+                        },
                     ) as resp:
                         self._extract_cookies(resp)
                         loc = resp.headers.get("Location", "")
-                        _LOGGER.debug("profiel callback step -> %s loc=%s",
-                                      resp.status, loc[:80])
+                        _LOGGER.debug(
+                            "profiel callback step -> %s loc=%s", resp.status, loc[:80]
+                        )
                         for ch in resp.headers.getall("Set-Cookie", []):
                             if "__session=" in ch and "__session--bff" not in ch:
                                 val = ch.split("__session=")[1].split(";")[0]
@@ -364,8 +415,11 @@ class XtraClient:
         if self._session:
             await self._do_stepup()
 
-        _LOGGER.info("Login successful, session_bff=%s, session=%s",
-                     bool(self._session_bff), bool(self._session))
+        _LOGGER.info(
+            "Login successful, session_bff=%s, session=%s",
+            bool(self._session_bff),
+            bool(self._session),
+        )
 
     async def _get_session_cookie(self, http: aiohttp.ClientSession) -> None:
         """Get __session cookie via silent B2C flow using SSO cookies."""
@@ -391,8 +445,14 @@ class XtraClient:
             callback_url = resp.headers.get("Location", "")
             _LOGGER.debug("B2C authorize -> %s -> %s", resp.status, callback_url[:80])
 
-        if resp.status != 302 or "profiel.mijnxtra.be/callback" not in callback_url or "code=" not in callback_url:
-            _LOGGER.warning("Silent flow failed (status=%s, loc=%s)", resp.status, callback_url[:80])
+        if (
+            resp.status != 302
+            or "profiel.mijnxtra.be/callback" not in callback_url
+            or "code=" not in callback_url
+        ):
+            _LOGGER.warning(
+                "Silent flow failed (status=%s, loc=%s)", resp.status, callback_url[:80]
+            )
             return
 
         async with http.get(
@@ -406,11 +466,14 @@ class XtraClient:
                 "Sec-Fetch-Mode": "navigate",
                 "Sec-Fetch-Site": "cross-site",
                 "Upgrade-Insecure-Requests": "1",
-            }
+            },
         ) as resp:
             _LOGGER.debug("profiel callback -> %s", resp.status)
             for cookie_header in resp.headers.getall("Set-Cookie", []):
-                if "__session=" in cookie_header and "__session--bff" not in cookie_header:
+                if (
+                    "__session=" in cookie_header
+                    and "__session--bff" not in cookie_header
+                ):
                     val = cookie_header.split("__session=")[1].split(";")[0]
                     self._session = urllib.parse.unquote(val)
                     self._b2c_cookies["__session"] = val
@@ -440,23 +503,31 @@ class XtraClient:
             self._extract_cookies(resp)
             html = await resp.text()
 
-        m = re.search(r'var SETTINGS = ({.*?});', html, re.DOTALL)
+        m = re.search(r"var SETTINGS = ({.*?});", html, re.DOTALL)
         if not m:
             _LOGGER.warning("No SETTINGS in step-up page")
             return
         s = json.loads(m.group(1))
-        csrf, trans_id, tenant_path, policy, api = s["csrf"], s["transId"], s["hosts"]["tenant"], s["hosts"]["policy"], s["api"]
+        csrf, trans_id, tenant_path, policy, api = (
+            s["csrf"],
+            s["transId"],
+            s["hosts"]["tenant"],
+            s["hosts"]["policy"],
+            s["api"],
+        )
 
         async with http.post(
             f"https://login.myxtra.be{tenant_path}/SelfAsserted?tx={trans_id}&p={policy}",
-            data=urllib.parse.urlencode({"request_type": "RESPONSE", "MfaMethod": "onewaysms"}),
+            data=urllib.parse.urlencode(
+                {"request_type": "RESPONSE", "MfaMethod": "onewaysms"}
+            ),
             headers={
                 "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
                 "X-CSRF-TOKEN": csrf,
                 "Referer": stepup_url,
                 "Origin": "https://login.myxtra.be",
                 "Cookie": self._b2c_cookie_header(),
-            }
+            },
         ) as resp:
             self._extract_cookies(resp)
 
@@ -477,7 +548,10 @@ class XtraClient:
                 if resp.status in (301, 302, 303, 307, 308):
                     if not location.startswith("http"):
                         location = f"https://{urllib.parse.urlparse(current_url).netloc}{location}"
-                    if "profiel.mijnxtra.be/callback" in location and "code=" in location:
+                    if (
+                        "profiel.mijnxtra.be/callback" in location
+                        and "code=" in location
+                    ):
                         callback_url = location
                         break
                     current_url = location
@@ -499,10 +573,13 @@ class XtraClient:
                 "Sec-Fetch-Mode": "navigate",
                 "Sec-Fetch-Site": "cross-site",
                 "Upgrade-Insecure-Requests": "1",
-            }
+            },
         ) as resp:
             for cookie_header in resp.headers.getall("Set-Cookie", []):
-                if "__session=" in cookie_header and "__session--bff" not in cookie_header:
+                if (
+                    "__session=" in cookie_header
+                    and "__session--bff" not in cookie_header
+                ):
                     val = cookie_header.split("__session=")[1].split(";")[0]
                     self._session = urllib.parse.unquote(val)
                     _LOGGER.debug("Step-up completed, got new __session")
@@ -516,11 +593,14 @@ class XtraClient:
         http = await self._get_http()
         url = f"{PROFIEL_BASE_URL}/{page}?_data={urllib.parse.quote(route)}"
         try:
-            async with http.get(url, headers={
-                "Accept": "*/*",
-                "Cookie": self._cookie_header(),
-                "Referer": f"{PROFIEL_BASE_URL}/{page}",
-            }) as resp:
+            async with http.get(
+                url,
+                headers={
+                    "Accept": "*/*",
+                    "Cookie": self._cookie_header(),
+                    "Referer": f"{PROFIEL_BASE_URL}/{page}",
+                },
+            ) as resp:
                 if resp.status in (401, 403):
                     raise XtraAuthError(f"Session expired (HTTP {resp.status})")
                 if resp.status == 204:
@@ -586,7 +666,9 @@ class XtraClient:
             prev_count = (previous or {}).get("receipts", {}).get("totalCount")
             if new_count != prev_count or not previous:
                 result["receipts"] = receipts
-                _LOGGER.debug("Receipts refreshed (count: %s -> %s)", prev_count, new_count)
+                _LOGGER.debug(
+                    "Receipts refreshed (count: %s -> %s)", prev_count, new_count
+                )
             else:
                 result["receipts"] = previous["receipts"]
                 _LOGGER.debug("Receipts cached (count unchanged: %s)", new_count)
@@ -601,10 +683,16 @@ class XtraClient:
             gc_data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
             gift_cards = gc_data.get("giftCards", {})
             new_gc_count = len(gift_cards.get("validGiftCards", []))
-            prev_gc_count = len((previous or {}).get("gift_cards", {}).get("validGiftCards", []))
+            prev_gc_count = len(
+                (previous or {}).get("gift_cards", {}).get("validGiftCards", [])
+            )
             if new_gc_count != prev_gc_count or not previous:
                 result["gift_cards"] = gift_cards
-                _LOGGER.debug("Gift cards refreshed (count: %s -> %s)", prev_gc_count, new_gc_count)
+                _LOGGER.debug(
+                    "Gift cards refreshed (count: %s -> %s)",
+                    prev_gc_count,
+                    new_gc_count,
+                )
             else:
                 result["gift_cards"] = previous["gift_cards"]
                 _LOGGER.debug("Gift cards cached (count unchanged: %s)", new_gc_count)

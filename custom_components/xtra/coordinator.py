@@ -1,7 +1,7 @@
 """Coordinator for the Xtra integration."""
 
-import logging
 from datetime import timedelta
+import logging
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -11,7 +11,13 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .client import XtraClient
-from .const import CONF_B2C_COOKIES, CONF_SESSION_BFF, CONF_SESSION, DEFAULT_SCAN_INTERVAL, DOMAIN
+from .const import (
+    CONF_B2C_COOKIES,
+    CONF_SESSION,
+    CONF_SESSION_BFF,
+    DEFAULT_SCAN_INTERVAL,
+    DOMAIN,
+)
 from .exceptions import XtraApiError, XtraAuthError
 
 _LOGGER = logging.getLogger(__name__)
@@ -21,7 +27,13 @@ STORAGE_VERSION = 1
 class XtraCoordinator(DataUpdateCoordinator):
     """Coordinator to fetch data from Xtra API."""
 
-    def __init__(self, hass: HomeAssistant, client: XtraClient, entry: ConfigEntry, dev_reg: dr.DeviceRegistry) -> None:
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        client: XtraClient,
+        entry: ConfigEntry,
+        dev_reg: dr.DeviceRegistry,
+    ) -> None:
         """Initialize the coordinator."""
         super().__init__(
             hass,
@@ -51,9 +63,11 @@ class XtraCoordinator(DataUpdateCoordinator):
             new_session_bff = cookies.get("session_bff")
             new_session = cookies.get("session")
             new_b2c_cookies = cookies.get("b2c_cookies", {})
-            if (new_session_bff != self.entry.data.get(CONF_SESSION_BFF) or
-                    new_session != self.entry.data.get(CONF_SESSION) or
-                    new_b2c_cookies != self.entry.data.get(CONF_B2C_COOKIES)):
+            if (
+                new_session_bff != self.entry.data.get(CONF_SESSION_BFF)
+                or new_session != self.entry.data.get(CONF_SESSION)
+                or new_b2c_cookies != self.entry.data.get(CONF_B2C_COOKIES)
+            ):
                 self.hass.config_entries.async_update_entry(
                     self.entry,
                     data={
@@ -61,7 +75,7 @@ class XtraCoordinator(DataUpdateCoordinator):
                         CONF_SESSION_BFF: new_session_bff,
                         CONF_SESSION: new_session,
                         CONF_B2C_COOKIES: new_b2c_cookies,
-                    }
+                    },
                 )
                 _LOGGER.debug("Updated session cookies in config entry")
 

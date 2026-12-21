@@ -36,14 +36,16 @@ async def async_setup_entry(
     """Set up Xtra sensors."""
     coordinator: XtraCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities([
-        XtraProfileSensor(coordinator),
-        XtraReceiptCountSensor(coordinator),
-        XtraLastReceiptSensor(coordinator),
-        XtraLastReceiptDiscountSensor(coordinator),
-        XtraGiftCardCountSensor(coordinator),
-        XtraGiftCardBalanceSensor(coordinator),
-    ])
+    async_add_entities(
+        [
+            XtraProfileSensor(coordinator),
+            XtraReceiptCountSensor(coordinator),
+            XtraLastReceiptSensor(coordinator),
+            XtraLastReceiptDiscountSensor(coordinator),
+            XtraGiftCardCountSensor(coordinator),
+            XtraGiftCardBalanceSensor(coordinator),
+        ]
+    )
 
 
 class XtraProfileSensor(XtraEntity, SensorEntity):
@@ -220,7 +222,11 @@ class XtraGiftCardBalanceSensor(XtraEntity, SensorEntity):
         return {
             "cards": [
                 {
-                    "name": c.get("languageDetails", {}).get("name") if isinstance(c.get("languageDetails"), dict) else None,
+                    "name": (
+                        c.get("languageDetails", {}).get("name")
+                        if isinstance(c.get("languageDetails"), dict)
+                        else None
+                    ),
                     "available_budget": c.get("availableBudget"),
                     "original_budget": c.get("originalBudget"),
                     "reference": c.get("referenceNumber"),

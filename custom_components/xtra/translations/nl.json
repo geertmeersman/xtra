@@ -1,42 +1,42 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Xtra (Colruyt Group)",
-        "description": "Meld je aan met je Xtra-account. Je ontvangt een SMS-code op je gekoppeld telefoonnummer.",
-        "data": {
-          "username": "E-mailadres",
-          "password": "Wachtwoord"
-        }
-      },
-      "mfa": {
-        "title": "SMS-verificatie",
-        "description": "Voer de verificatiecode in die je per SMS hebt ontvangen op {phone}.",
-        "data": {
-          "sms_code": "SMS-code"
-        }
-      },
-      "reauth_confirm": {
-        "title": "Xtra herverificatie",
-        "description": "Je sessie voor {username} is verlopen. Klik op bevestigen om een nieuwe SMS-code te ontvangen.",
-        "data": {}
-      },
-      "reauth_mfa": {
-        "title": "SMS-verificatie",
-        "description": "Voer de verificatiecode in die je per SMS hebt ontvangen op {phone}.",
-        "data": {
-          "sms_code": "SMS-code"
-        }
-      }
-    },
-    "error": {
-      "invalid_auth": "Ongeldige inloggegevens of verificatiecode.",
-      "cannot_connect": "Kan geen verbinding maken met de Xtra API.",
-      "sms_rate_limit": "Te veel SMS-pogingen. Wacht een paar minuten en probeer opnieuw."
-    },
     "abort": {
       "already_configured": "Dit account is al geconfigureerd.",
       "reauth_successful": "Herverificatie geslaagd."
+    },
+    "error": {
+      "cannot_connect": "Kan geen verbinding maken met de Xtra API.",
+      "invalid_auth": "Ongeldige inloggegevens of verificatiecode.",
+      "sms_rate_limit": "Te veel SMS-pogingen. Wacht een paar minuten en probeer opnieuw."
+    },
+    "step": {
+      "mfa": {
+        "data": {
+          "sms_code": "SMS-code"
+        },
+        "description": "Voer de verificatiecode in die je per SMS hebt ontvangen op {phone}.",
+        "title": "SMS-verificatie"
+      },
+      "reauth_confirm": {
+        "data": {},
+        "description": "Je sessie voor {username} is verlopen. Klik op bevestigen om een nieuwe SMS-code te ontvangen.",
+        "title": "Xtra herverificatie"
+      },
+      "reauth_mfa": {
+        "data": {
+          "sms_code": "SMS-code"
+        },
+        "description": "Voer de verificatiecode in die je per SMS hebt ontvangen op {phone}.",
+        "title": "SMS-verificatie"
+      },
+      "user": {
+        "data": {
+          "password": "Wachtwoord",
+          "username": "E-mailadres"
+        },
+        "description": "Meld je aan met je Xtra-account. Je ontvangt een SMS-code op je gekoppeld telefoonnummer.",
+        "title": "Xtra (Colruyt Group)"
+      }
     }
   }
 }
