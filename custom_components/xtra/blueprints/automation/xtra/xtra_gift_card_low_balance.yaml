@@ -1,0 +1,80 @@
+blueprint:
+  name: Xtra - Gift card low balance notification
+  description: >
+    Send a notification when the total Xtra gift card balance drops below a
+    configurable threshold. The notification is only sent when the sensor value
+    is valid (not unavailable/unknown) and the balance has actually changed.
+  domain: automation
+  author: geertmeersman
+  input:
+    gift_card_balance_sensor:
+      name: Xtra gift card balance sensor
+      description: The "Gift Card Balance" sensor from the Xtra integration.
+      selector:
+        entity:
+          integration: xtra
+          domain: sensor
+    threshold:
+      name: Threshold (€)
+      description: Send a notification when the balance drops below this amount.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 1
+          unit_of_measurement: "€"
+          mode: slider
+    notify_device:
+      name: Mobile notification device (optional)
+      description: Send a notification to a mobile device.
+      default:
+      selector:
+        device:
+          integration: mobile_app
+    notify_message:
+      name: Notification message
+      description: >
+        The notification message. Use {balance} for the current balance and
+        {threshold} for the configured threshold.
+      default: "Your Xtra gift card balance has dropped to € {balance}, below the threshold of € {threshold}."
+      selector:
+        text:
+
+variables:
+  sensor: !input gift_card_balance_sensor
+  threshold: !input threshold
+  notify_device: !input notify_device
+  notify_message: !input notify_message
+
+trigger:
+  - platform: state
+    entity_id: !input gift_card_balance_sensor
+
+condition:
+  - condition: template
+    value_template: >
+      {{ trigger.from_state.state not in ['unavailable', 'unknown', 'none', '']
+         and trigger.to_state.state not in ['unavailable', 'unknown', 'none', '']
+         and trigger.from_state.state != trigger.to_state.state }}
+  - condition: template
+    value_template: >
+      {{ states(sensor) | float(default=-1) < threshold | float }}
+
+action:
+  - if:
+      - condition: template
+        value_template: "{{ notify_device is not none and notify_device != '' }}"
+    then:
+      - service: "notify.mobile_app_{{ device_attr(notify_device, 'name') | slugify }}"
+        data:
+          title: "Xtra - Gift card balance low"
+          message: >
+            {{ notify_message
+                | replace('{balance}', states(sensor) | float | round(2) | string)
+                | replace('{threshold}', threshold | string) }}
+          data:
+            notification_icon: mdi:ticket-percent-outline
+
+mode: single
+max_exceeded: silent
