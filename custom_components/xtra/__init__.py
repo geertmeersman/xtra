@@ -104,3 +104,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         coordinator: XtraCoordinator = hass.data[DOMAIN].pop(entry.entry_id)
         await coordinator.client.close()
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove a config entry and clean up stored data."""
+    from homeassistant.helpers.storage import Store
+    store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.data")
+    await store.async_remove()
