@@ -26,7 +26,9 @@ B2C_SCOPE_APP = (
 )
 
 B2C_AUTHORIZE_URL = f"https://login.myxtra.be/{B2C_TENANT_DOMAIN}/{B2C_POLICY_SIGNIN}/oauth2/v2.0/authorize"
-B2C_TOKEN_URL = f"https://login.myxtra.be/{B2C_TENANT_DOMAIN}/{B2C_POLICY_SIGNIN}/oauth2/v2.0/token"
+B2C_TOKEN_URL = (
+    f"https://login.myxtra.be/{B2C_TENANT_DOMAIN}/{B2C_POLICY_SIGNIN}/oauth2/v2.0/token"
+)
 
 # Website API (Remix + BFF)
 PROFIEL_BASE_URL = "https://profiel.mijnxtra.be"

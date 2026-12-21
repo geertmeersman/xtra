@@ -1,42 +1,42 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Xtra (Colruyt Group)",
-        "description": "Sign in with your Xtra account. You will receive an SMS code on your linked phone number.",
-        "data": {
-          "username": "Email address",
-          "password": "Password"
-        }
-      },
-      "mfa": {
-        "title": "SMS Verification",
-        "description": "Enter the verification code sent by SMS to {phone}.",
-        "data": {
-          "sms_code": "SMS code"
-        }
-      },
-      "reauth_confirm": {
-        "title": "Xtra re-authentication",
-        "description": "Your session for {username} has expired. Click confirm to receive a new SMS code.",
-        "data": {}
-      },
-      "reauth_mfa": {
-        "title": "SMS Verification",
-        "description": "Enter the verification code sent by SMS to {phone}.",
-        "data": {
-          "sms_code": "SMS code"
-        }
-      }
-    },
-    "error": {
-      "invalid_auth": "Invalid credentials or verification code.",
-      "cannot_connect": "Cannot connect to the Xtra API.",
-      "sms_rate_limit": "Too many SMS attempts. Please wait a few minutes and try again."
-    },
     "abort": {
       "already_configured": "This account is already configured.",
       "reauth_successful": "Re-authentication was successful."
+    },
+    "error": {
+      "cannot_connect": "Cannot connect to the Xtra API.",
+      "invalid_auth": "Invalid credentials or verification code.",
+      "sms_rate_limit": "Too many SMS attempts. Please wait a few minutes and try again."
+    },
+    "step": {
+      "mfa": {
+        "data": {
+          "sms_code": "SMS code"
+        },
+        "description": "Enter the verification code sent by SMS to {phone}.",
+        "title": "SMS Verification"
+      },
+      "reauth_confirm": {
+        "data": {},
+        "description": "Your session for {username} has expired. Click confirm to receive a new SMS code.",
+        "title": "Xtra re-authentication"
+      },
+      "reauth_mfa": {
+        "data": {
+          "sms_code": "SMS code"
+        },
+        "description": "Enter the verification code sent by SMS to {phone}.",
+        "title": "SMS Verification"
+      },
+      "user": {
+        "data": {
+          "password": "Password",
+          "username": "Email address"
+        },
+        "description": "Sign in with your Xtra account. You will receive an SMS code on your linked phone number.",
+        "title": "Xtra (Colruyt Group)"
+      }
     }
   }
 }

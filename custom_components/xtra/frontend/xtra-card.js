@@ -108,13 +108,13 @@ class XtraCard extends HTMLElement {
   _entities(hass) {
     const result = {};
     for (const [id, state] of Object.entries(hass.states || {})) {
-      if (!id.startsWith('sensor.') || !id.includes('xtra_')) continue;
-      if (id.endsWith('_profile'))                 result.profile = id;
-      else if (id.endsWith('_receipt_count'))      result.receipt_count = id;
+      if (!id.startsWith('sensor.xtra_')) continue;
+      if (id.endsWith('_profile'))              result.profile = id;
+      else if (id.endsWith('_receipt_count'))   result.receipt_count = id;
       else if (id.endsWith('_last_receipt_amount')) result.last_receipt = id;
       else if (id.endsWith('_last_receipt_discount')) result.last_discount = id;
-      else if (id.endsWith('_gift_cards'))         result.gift_card_count = id;
-      else if (id.endsWith('_gift_card_balance'))  result.gift_card_balance = id;
+      else if (id.endsWith('_gift_cards'))      result.gift_card_count = id;
+      else if (id.endsWith('_gift_card_balance')) result.gift_card_balance = id;
     }
     return result;
   }
@@ -135,6 +135,7 @@ class XtraCard extends HTMLElement {
   _render() {
     if (!this._hass || !this._config) return;
     const t = k => _t(this._hass, k);
+    const maxReceipts = Number(this._config.max_receipts ?? 5);
     const e = this._entities(this._hass);
 
     const firstName = this._a(e.profile, 'first_name') || '';
@@ -272,14 +273,18 @@ class XtraCard extends HTMLElement {
         ${lastAmount !== null ? `
         <div class="section">
           <div class="section-title">${t('last_receipt')}</div>
-          ${lastShop ? `<div class="row"><ha-icon icon="mdi:store-outline"></ha-icon><span class="row-label">${t('shop')}</span><span class="row-value">${_esc(lastShop)}</span></div>` : ''}
-          ${lastDate ? `<div class="row"><ha-icon icon="mdi:calendar-outline"></ha-icon><span class="row-label">${t('date')}</span><span class="row-value">${_formatDateTime(lastDate, this._hass)}</span></div>` : ''}
-          <div class="row" id="row-amount" style="cursor:pointer;">
-            <ha-icon icon="mdi:receipt" style="color:var(--primary-color);"></ha-icon>
-            <span class="row-label">${t('amount')}</span>
-            <span class="row-value">€ ${Number(lastAmount).toFixed(2)}</span>
-            ${lastDiscount && Number(lastDiscount) > 0 ? `<span style="font-size:0.8em;color:var(--success-color,#4caf50);margin-left:4px;">-€ ${Number(lastDiscount).toFixed(2)}</span>` : ''}
-          </div>
+          ${(() => {
+            const recentReceipts = this._a(e.last_receipt, 'recent_receipts') || [];
+            const toShow = recentReceipts.length > 0 ? recentReceipts.slice(0, maxReceipts) : [{ shop: lastShop, date: lastDate, amount: lastAmount, discount: lastDiscount }];
+            return toShow.map((r, i) => `
+              <div class="row" ${i === 0 ? 'id="row-amount" style="cursor:pointer;"' : ''}>
+                <ha-icon icon="mdi:receipt" style="color:var(--primary-color);"></ha-icon>
+                <span class="row-label">${_esc(r.shop || '')}</span>
+                <span class="row-value">€ ${Number(r.amount).toFixed(2)}</span>
+                ${r.discount && Number(r.discount) > 0 ? `<span style="font-size:0.8em;color:var(--success-color,#4caf50);margin-left:4px;">-€ ${Number(r.discount).toFixed(2)}</span>` : ''}
+                <span style="font-size:0.75em;color:var(--secondary-text-color);margin-left:auto;">${_formatDate(r.date, this._hass)}</span>
+              </div>`).join('');
+          })()}
         </div>` : ''}
 
         ${cards.length > 0 || giftCardCount === '0' ? `
@@ -302,11 +307,42 @@ class XtraCard extends HTMLElement {
   }
 
   getCardSize() { return 4; }
-  static getStubConfig() { return {}; }
+  static getStubConfig() { return { max_receipts: 5 }; }
+
+  static getConfigElement() {
+    return document.createElement('xtra-card-editor');
+  }
+}
+
+class XtraCardEditor extends HTMLElement {
+  set hass(hass) { this._hass = hass; }
+
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  _render() {
+    const max = this._config?.max_receipts ?? 5;
+    this.innerHTML = `
+      <div style="padding:16px;display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="font-size:0.85em;color:var(--secondary-text-color);display:block;margin-bottom:4px;">Max receipts (1-20)</label>
+          <input type="number" min="1" max="20" value="${max}" id="max-rec"
+            style="width:60px;padding:4px 8px;border:1px solid var(--divider-color);border-radius:6px;background:var(--card-background-color);color:var(--primary-text-color);font-size:1em;">
+        </div>
+      </div>
+    `;
+    this.querySelector('#max-rec').addEventListener('change', e => {
+      const val = Math.min(20, Math.max(1, parseInt(e.target.value) || 5));
+      this.dispatchEvent(new CustomEvent('config-changed', { detail: { config: { ...this._config, max_receipts: val } }, bubbles: true, composed: true }));
+    });
+  }
 }
 
 const XTRA_CARD_VERSION = 'v1.0.0';
 customElements.define('xtra-card', XtraCard);
+customElements.define('xtra-card-editor', XtraCardEditor);
 console.info(`%c XTRA-CARD %c ${XTRA_CARD_VERSION} `, 'color:#fff;background:#e30613;font-weight:700;', 'color:#e30613;background:#fdecea;font-weight:700;');
 
 window.customCards = window.customCards || [];

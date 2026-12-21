@@ -36,14 +36,16 @@ async def async_setup_entry(
     """Set up Xtra sensors."""
     coordinator: XtraCoordinator = hass.data[DOMAIN][entry.entry_id]
 
-    async_add_entities([
-        XtraProfileSensor(coordinator),
-        XtraReceiptCountSensor(coordinator),
-        XtraLastReceiptSensor(coordinator),
-        XtraLastReceiptDiscountSensor(coordinator),
-        XtraGiftCardCountSensor(coordinator),
-        XtraGiftCardBalanceSensor(coordinator),
-    ])
+    async_add_entities(
+        [
+            XtraProfileSensor(coordinator),
+            XtraReceiptCountSensor(coordinator),
+            XtraLastReceiptSensor(coordinator),
+            XtraLastReceiptDiscountSensor(coordinator),
+            XtraGiftCardCountSensor(coordinator),
+            XtraGiftCardBalanceSensor(coordinator),
+        ]
+    )
 
 
 class XtraProfileSensor(XtraEntity, SensorEntity):
@@ -128,11 +130,24 @@ class XtraLastReceiptSensor(XtraEntity, SensorEntity):
     def extra_state_attributes(self) -> dict:
         """Return last receipt attributes."""
         item = self._get_latest()
+        receipts = (self.coordinator.data or {}).get("receipts", {})
+        all_items = [
+            {
+                "shop": i.get("commercialName"),
+                "date": i.get("timestampCreatedOnBill"),
+                "amount": i.get("totalPriceInclVAT"),
+                "discount": i.get("totalDiscountInclVAT"),
+                "receipt_id": i.get("receiptIdentifier"),
+            }
+            for s in receipts.get("sections", [])
+            for i in s.get("items", [])
+        ]
         return {
             "shop": item.get("commercialName"),
             "date": item.get("timestampCreatedOnBill"),
             "discount": item.get("totalDiscountInclVAT"),
             "receipt_id": item.get("receiptIdentifier"),
+            "recent_receipts": all_items,
         }
 
 
@@ -207,7 +222,11 @@ class XtraGiftCardBalanceSensor(XtraEntity, SensorEntity):
         return {
             "cards": [
                 {
-                    "name": c.get("languageDetails", {}).get("name") if isinstance(c.get("languageDetails"), dict) else None,
+                    "name": (
+                        c.get("languageDetails", {}).get("name")
+                        if isinstance(c.get("languageDetails"), dict)
+                        else None
+                    ),
                     "available_budget": c.get("availableBudget"),
                     "original_budget": c.get("originalBudget"),
                     "reference": c.get("referenceNumber"),

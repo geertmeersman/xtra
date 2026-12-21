@@ -1,42 +1,42 @@
 {
   "config": {
-    "step": {
-      "user": {
-        "title": "Xtra (Colruyt Group)",
-        "description": "Connectez-vous avec votre compte Xtra. Vous recevrez un code SMS sur votre numéro de téléphone lié.",
-        "data": {
-          "username": "Adresse e-mail",
-          "password": "Mot de passe"
-        }
-      },
-      "mfa": {
-        "title": "Vérification SMS",
-        "description": "Entrez le code de vérification envoyé par SMS au {phone}.",
-        "data": {
-          "sms_code": "Code SMS"
-        }
-      },
-      "reauth_confirm": {
-        "title": "Ré-authentification Xtra",
-        "description": "Votre session pour {username} a expiré. Cliquez sur confirmer pour recevoir un nouveau code SMS.",
-        "data": {}
-      },
-      "reauth_mfa": {
-        "title": "Vérification SMS",
-        "description": "Entrez le code de vérification envoyé par SMS au {phone}.",
-        "data": {
-          "sms_code": "Code SMS"
-        }
-      }
+    "abort": {
+      "already_configured": "Ce compte est d\u00e9j\u00e0 configur\u00e9.",
+      "reauth_successful": "R\u00e9-authentification r\u00e9ussie."
     },
     "error": {
-      "invalid_auth": "Identifiants ou code de vérification invalides.",
-      "cannot_connect": "Impossible de se connecter à l'API Xtra.",
-      "sms_rate_limit": "Trop de tentatives SMS. Veuillez attendre quelques minutes et réessayer."
+      "cannot_connect": "Impossible de se connecter \u00e0 l'API Xtra.",
+      "invalid_auth": "Identifiants ou code de v\u00e9rification invalides.",
+      "sms_rate_limit": "Trop de tentatives SMS. Veuillez attendre quelques minutes et r\u00e9essayer."
     },
-    "abort": {
-      "already_configured": "Ce compte est déjà configuré.",
-      "reauth_successful": "Ré-authentification réussie."
+    "step": {
+      "mfa": {
+        "data": {
+          "sms_code": "Code SMS"
+        },
+        "description": "Entrez le code de v\u00e9rification envoy\u00e9 par SMS au {phone}.",
+        "title": "V\u00e9rification SMS"
+      },
+      "reauth_confirm": {
+        "data": {},
+        "description": "Votre session pour {username} a expir\u00e9. Cliquez sur confirmer pour recevoir un nouveau code SMS.",
+        "title": "R\u00e9-authentification Xtra"
+      },
+      "reauth_mfa": {
+        "data": {
+          "sms_code": "Code SMS"
+        },
+        "description": "Entrez le code de v\u00e9rification envoy\u00e9 par SMS au {phone}.",
+        "title": "V\u00e9rification SMS"
+      },
+      "user": {
+        "data": {
+          "password": "Mot de passe",
+          "username": "Adresse e-mail"
+        },
+        "description": "Connectez-vous avec votre compte Xtra. Vous recevrez un code SMS sur votre num\u00e9ro de t\u00e9l\u00e9phone li\u00e9.",
+        "title": "Xtra (Colruyt Group)"
+      }
     }
   }
 }

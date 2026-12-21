@@ -2,13 +2,12 @@
 
 import logging
 
-import voluptuous as vol
-
 from homeassistant import config_entries
 from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+import voluptuous as vol
 
 from .client import XtraClient
-from .const import CONF_B2C_COOKIES, CONF_SESSION_BFF, CONF_SESSION, DOMAIN
+from .const import CONF_B2C_COOKIES, CONF_SESSION, CONF_SESSION_BFF, DOMAIN
 from .exceptions import XtraAuthError
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,7 +37,9 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 self._login_state = await self._client.start_login()
                 masked = self._login_state.get("masked_phone", "your phone")
-                return await self.async_step_mfa(description_placeholders={"phone": masked})
+                return await self.async_step_mfa(
+                    description_placeholders={"phone": masked}
+                )
             except XtraAuthError as err:
                 _LOGGER.error("Login failed: %s", err)
                 if "sms_rate_limit" in str(err):
@@ -53,10 +54,12 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=vol.Schema({
-                vol.Required(CONF_USERNAME): str,
-                vol.Required(CONF_PASSWORD): str,
-            }),
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_USERNAME): str,
+                    vol.Required(CONF_PASSWORD): str,
+                }
+            ),
             errors=errors,
         )
 
@@ -94,9 +97,11 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="mfa",
-            data_schema=vol.Schema({
-                vol.Required("sms_code"): str,
-            }),
+            data_schema=vol.Schema(
+                {
+                    vol.Required("sms_code"): str,
+                }
+            ),
             errors=errors,
             description_placeholders=description_placeholders or {},
         )
@@ -116,7 +121,9 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             try:
                 self._login_state = await self._client.start_login()
                 masked = self._login_state.get("masked_phone", "your phone")
-                return await self.async_step_reauth_mfa(description_placeholders={"phone": masked})
+                return await self.async_step_reauth_mfa(
+                    description_placeholders={"phone": masked}
+                )
             except XtraAuthError as err:
                 _LOGGER.error("Re-auth login failed: %s", err)
                 if "sms_rate_limit" in str(err):
@@ -136,7 +143,9 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    async def async_step_reauth_mfa(self, user_input=None, description_placeholders=None):
+    async def async_step_reauth_mfa(
+        self, user_input=None, description_placeholders=None
+    ):
         """Step 2 of re-auth: SMS code."""
         errors = {}
 
@@ -169,9 +178,11 @@ class XtraConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_mfa",
-            data_schema=vol.Schema({
-                vol.Required("sms_code"): str,
-            }),
+            data_schema=vol.Schema(
+                {
+                    vol.Required("sms_code"): str,
+                }
+            ),
             errors=errors,
             description_placeholders=description_placeholders or {},
         )
