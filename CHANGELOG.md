@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.3.0](https://github.com/geertmeersman/xtra/tree/v1.3.0) (2026-12-21)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.2.1...v1.3.0)
+
+**Merged pull requests:**
+
+- feat: add gift card low balance blueprint with auto-install [\#6](https://github.com/geertmeersman/xtra/pull/6) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.2.1](https://github.com/geertmeersman/xtra/tree/v1.2.1) (2026-12-21)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.2.0...v1.2.1)
