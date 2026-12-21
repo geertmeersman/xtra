@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.2.1](https://github.com/geertmeersman/xtra/tree/v1.2.1) (2026-12-21)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.2.0...v1.2.1)
+
+**Merged pull requests:**
+
+- fix: lovelace card sensor detection with area prefix in entity id [\#5](https://github.com/geertmeersman/xtra/pull/5) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.2.0](https://github.com/geertmeersman/xtra/tree/v1.2.0) (2026-12-21)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.1.1...v1.2.0)
