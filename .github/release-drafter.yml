@@ -8,6 +8,7 @@ categories:
           - enhancement
           - feat
           - feature
+          - minor
       - conventional:
           type: feat
   - title: '🐛 Bug fixes'
@@ -16,12 +17,15 @@ categories:
       - labels:
           - bug
           - fix
+          - patch
       - conventional:
           type: fix
   - title: '⚠️ Breaking'
     semver-increment: major
     when:
-      - label: breaking
+      - labels:
+          - breaking
+          - major
   - title: '🔒 Security'
     semver-increment: patch
     when:
