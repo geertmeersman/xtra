@@ -108,13 +108,13 @@ class XtraCard extends HTMLElement {
   _entities(hass) {
     const result = {};
     for (const [id, state] of Object.entries(hass.states || {})) {
-      if (!id.startsWith('sensor.xtra_')) continue;
-      if (id.endsWith('_profile'))              result.profile = id;
-      else if (id.endsWith('_receipt_count'))   result.receipt_count = id;
+      if (!id.startsWith('sensor.') || !id.includes('xtra_')) continue;
+      if (id.endsWith('_profile'))                 result.profile = id;
+      else if (id.endsWith('_receipt_count'))      result.receipt_count = id;
       else if (id.endsWith('_last_receipt_amount')) result.last_receipt = id;
       else if (id.endsWith('_last_receipt_discount')) result.last_discount = id;
-      else if (id.endsWith('_gift_cards'))      result.gift_card_count = id;
-      else if (id.endsWith('_gift_card_balance')) result.gift_card_balance = id;
+      else if (id.endsWith('_gift_cards'))         result.gift_card_count = id;
+      else if (id.endsWith('_gift_card_balance'))  result.gift_card_balance = id;
     }
     return result;
   }
