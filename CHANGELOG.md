@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.2.0](https://github.com/geertmeersman/xtra/tree/v1.2.0) (2026-12-21)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.1.1...v1.2.0)
+
+**Merged pull requests:**
+
+- feat: recent\_receipts attribute, max\_receipts card editor, store cleanup on entry remove [\#4](https://github.com/geertmeersman/xtra/pull/4) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.1.1](https://github.com/geertmeersman/xtra/tree/v1.1.1) (2026-12-21)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.1.0...v1.1.1)
