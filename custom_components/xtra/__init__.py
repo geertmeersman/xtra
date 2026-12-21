@@ -1,7 +1,9 @@
 """Xtra (Colruyt Group) integration."""
 
+import hashlib
 import logging
 from pathlib import Path
+import shutil
 
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.lovelace import DOMAIN as LOVELACE_DOMAIN
@@ -28,6 +30,44 @@ from .coordinator import XtraCoordinator
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = [Platform.SENSOR]
+BLUEPRINT_HASHES_STORAGE_KEY = f"{DOMAIN}_blueprint_hashes"
+STORAGE_VERSION = 1
+
+
+def _md5(path: Path) -> str:
+    """Return the MD5 hex digest of a file."""
+    return hashlib.md5(path.read_bytes()).hexdigest()  # noqa: S324
+
+
+def _install_blueprints(
+    hass: HomeAssistant, stored_hashes: dict[str, str]
+) -> dict[str, str]:
+    """Copy bundled blueprints to the HA blueprints folder."""
+    src = Path(__file__).parent / "blueprints"
+    dst = Path(hass.config.config_dir) / "blueprints"
+    hashes = dict(stored_hashes)
+    if not src.exists():
+        return hashes
+    for blueprint in src.rglob("*.yaml"):
+        relative = str(blueprint.relative_to(src))
+        target = dst / relative
+        bundled_hash = _md5(blueprint)
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(blueprint, target)
+            hashes[relative] = bundled_hash
+            _LOGGER.debug("Installed new blueprint: %s", relative)
+        elif hashes.get(relative) == bundled_hash:
+            _LOGGER.debug("Blueprint already up to date, skipping: %s", relative)
+        elif _md5(target) != hashes.get(relative):
+            _LOGGER.debug(
+                "Blueprint %s was modified by the user, skipping update", relative
+            )
+        else:
+            shutil.copy2(blueprint, target)
+            hashes[relative] = bundled_hash
+            _LOGGER.debug("Updated blueprint: %s", relative)
+    return hashes
 
 
 async def _async_register_card(hass: HomeAssistant) -> None:
@@ -99,6 +139,20 @@ async def _async_register_card(hass: HomeAssistant) -> None:
         )
 
 
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up Xtra integration."""
+    from homeassistant.helpers.storage import Store
+
+    store = Store(hass, STORAGE_VERSION, BLUEPRINT_HASHES_STORAGE_KEY)
+    stored_hashes: dict[str, str] = await store.async_load() or {}
+    updated_hashes = await hass.async_add_executor_job(
+        _install_blueprints, hass, stored_hashes
+    )
+    if updated_hashes != stored_hashes:
+        await store.async_save(updated_hashes)
+    return True
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Xtra from a config entry."""
     await _async_register_card(hass)
@@ -141,5 +195,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Remove a config entry and clean up stored data."""
     from homeassistant.helpers.storage import Store
 
-    store = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.data")
+    store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.data")
     await store.async_remove()
+    blueprint_store = Store(hass, STORAGE_VERSION, BLUEPRINT_HASHES_STORAGE_KEY)
+    await blueprint_store.async_remove()
