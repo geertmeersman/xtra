@@ -8,7 +8,6 @@ categories:
           - enhancement
           - feat
           - feature
-          - minor
       - conventional:
           type: feat
   - title: '🐛 Bug fixes'
@@ -17,15 +16,12 @@ categories:
       - labels:
           - bug
           - fix
-          - patch
       - conventional:
           type: fix
   - title: '⚠️ Breaking'
     semver-increment: major
     when:
-      - labels:
-          - breaking
-          - major
+      - label: breaking
   - title: '🔒 Security'
     semver-increment: patch
     when:
@@ -63,11 +59,12 @@ categories:
   - type: pre-exclude
     when:
       label: skip-changelog
-change-template: '- $CHANGE_TITLE (#$CHANGE_PR_NUMBER) @$CHANGE_PR_AUTHOR'
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE) $CHANGE_AUTHORS'
 change-title-escapes: '\<*_&'
 template: |
-  [![maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman)
-  [![maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman)[![GitHub stars](https://img.shields.io/github/stars/geertmeersman/xtra?style=for-the-badge&logo=github&label=Star%20this%20repo&color=blue)](https://github.com/geertmeersman/xtra)[![buyme_coffee](https://img.shields.io/badge/Buy%20me%20an%20Omer-donate-yellow?style=for-the-badge&logo=buymeacoffee)](https://www.buymeacoffee.com/geertmeersman)
+  [![maintainer](https://img.shields.io/badge/maintainer-Geert%20Meersman-green?style=for-the-badge&logo=github)](https://github.com/geertmeersman) [![GitHub stars](https://img.shields.io/github/stars/geertmeersman/xtra?style=for-the-badge&logo=github&label=Star%20this%20repo&color=blue)](https://github.com/geertmeersman/xtra) [![buyme_coffee](https://img.shields.io/badge/Buy%20me%20an%20Omer-donate-yellow?style=for-the-badge&logo=buymeacoffee)](https://www.buymeacoffee.com/geertmeersman)
+
+  > ⭐ **Enjoying this project?** Give the repository a star on GitHub to help others discover it! *(and don't forget the Omer 🍺)*
 
   ## What's changed
 
