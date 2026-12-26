@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.4.0](https://github.com/geertmeersman/xtra/tree/v1.4.0) (2026-12-26)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.3.0...v1.4.0)
+
+**Merged pull requests:**
+
+- feat: sync button [\#7](https://github.com/geertmeersman/xtra/pull/7) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.3.0](https://github.com/geertmeersman/xtra/tree/v1.3.0) (2026-12-21)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.2.1...v1.3.0)
