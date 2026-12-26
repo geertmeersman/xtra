@@ -29,7 +29,7 @@ from .coordinator import XtraCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SENSOR]
+PLATFORMS = [Platform.SENSOR, Platform.BUTTON]
 BLUEPRINT_HASHES_STORAGE_KEY = f"{DOMAIN}_blueprint_hashes"
 STORAGE_VERSION = 1
 

@@ -38,5 +38,12 @@
         "title": "Xtra (Colruyt Group)"
       }
     }
+  },
+  "entity": {
+    "button": {
+      "refresh": {
+        "name": "Vernieuwen"
+      }
+    }
   }
 }
