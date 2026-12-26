@@ -627,7 +627,9 @@ class XtraClient:
         data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
         return data.get("giftCards", {})
 
-    async def get_data(self, previous: dict | None = None) -> dict:
+    async def get_data(
+        self, previous: dict | None = None, force: bool = False
+    ) -> dict:
         """Fetch all data, using cache where possible."""
         result = {"timestamp": datetime.now().isoformat()}
         # After restart: __session may be expired, try silent flow first
@@ -646,7 +648,7 @@ class XtraClient:
                 profile_age_hours = age.total_seconds() / 3600
             except ValueError:
                 pass
-        if not previous or profile_age_hours >= 24:
+        if force or not previous or profile_age_hours >= 24:
             try:
                 result["profile"] = await self.get_profile()
             except XtraAuthError:
@@ -664,7 +666,7 @@ class XtraClient:
             receipts = receipts_data.get("receiptsResponse", {})
             new_count = receipts.get("totalCount")
             prev_count = (previous or {}).get("receipts", {}).get("totalCount")
-            if new_count != prev_count or not previous:
+            if force or new_count != prev_count or not previous:
                 result["receipts"] = receipts
                 _LOGGER.debug(
                     "Receipts refreshed (count: %s -> %s)", prev_count, new_count
@@ -686,7 +688,7 @@ class XtraClient:
             prev_gc_count = len(
                 (previous or {}).get("gift_cards", {}).get("validGiftCards", [])
             )
-            if new_gc_count != prev_gc_count or not previous:
+            if force or new_gc_count != prev_gc_count or not previous:
                 result["gift_cards"] = gift_cards
                 _LOGGER.debug(
                     "Gift cards refreshed (count: %s -> %s)",

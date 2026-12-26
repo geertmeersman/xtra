@@ -16,6 +16,7 @@ const XTRA_I18N = {
     address: 'Adres',
     date_of_birth: 'Geboortedatum',
     language: 'Taal',
+    refresh: 'Vernieuwen',
   },
   en: {
     profile: 'Profile',
@@ -34,6 +35,7 @@ const XTRA_I18N = {
     address: 'Address',
     date_of_birth: 'Date of birth',
     language: 'Language',
+    refresh: 'Refresh',
   },
   fr: {
     profile: 'Profil',
@@ -52,6 +54,7 @@ const XTRA_I18N = {
     address: 'Adresse',
     date_of_birth: 'Date de naissance',
     language: 'Langue',
+    refresh: 'Actualiser',
   },
 };
 
@@ -107,7 +110,7 @@ class XtraCard extends HTMLElement {
 
   _entities(hass) {
     const result = {};
-    for (const [id, state] of Object.entries(hass.states || {})) {
+    for (const [id] of Object.entries(hass.states || {})) {
       if (!id.startsWith('sensor.') || !id.includes('xtra_')) continue;
       if (id.endsWith('_profile'))              result.profile = id;
       else if (id.endsWith('_receipt_count'))   result.receipt_count = id;
@@ -116,12 +119,33 @@ class XtraCard extends HTMLElement {
       else if (id.endsWith('_gift_cards'))      result.gift_card_count = id;
       else if (id.endsWith('_gift_card_balance')) result.gift_card_balance = id;
     }
+    const profileDeviceId = result.profile && hass.entities?.[result.profile]?.device_id;
+    if (hass.entities) {
+      for (const [entityId, entity] of Object.entries(hass.entities)) {
+        if (entity.platform !== 'xtra' || entity.translation_key !== 'refresh') continue;
+        if (profileDeviceId && entity.device_id !== profileDeviceId) continue;
+        result.refresh = entityId;
+        break;
+      }
+    }
+    if (!result.refresh) {
+      for (const id of Object.keys(hass.states || {})) {
+        if (id.startsWith('button.') && id.includes('xtra_') && id.endsWith('_refresh')) {
+          result.refresh = id;
+          break;
+        }
+      }
+    }
     return result;
   }
 
   _hasChanged(old, hass) {
     const e = this._entities(hass);
     return Object.values(e).some(id => old.states[id] !== hass.states[id]);
+  }
+
+  _pressRefresh(entityId) {
+    this._hass.callService('button', 'press', { entity_id: entityId });
   }
 
   _s(id) { return this._hass?.states[id]?.state ?? null; }
@@ -198,6 +222,12 @@ class XtraCard extends HTMLElement {
           .header-text { flex: 1; min-width: 0; }
           .header-name { font-size: 1.05em; font-weight: 700; }
           .header-sub { font-size: 0.8em; color: var(--secondary-text-color); margin-top: 1px; }
+          .btn-refresh {
+            background: none; border: none; cursor: pointer; padding: 4px;
+            color: var(--secondary-text-color); display: flex; align-items: center;
+            border-radius: 50%;
+          }
+          .btn-refresh:hover { background: var(--secondary-background-color); color: var(--primary-text-color); }
           .chips {
             display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
             padding: 8px 16px; border-bottom: 1px solid var(--divider-color);
@@ -248,6 +278,7 @@ class XtraCard extends HTMLElement {
             <div class="header-name">${_esc(firstName)} ${_esc(lastName)}</div>
             <div class="header-sub">${_esc(cbhId)}${dob ? ` · ${_formatDate(dob, this._hass)}` : ''}</div>
           </div>
+          ${e.refresh ? `<button class="btn-refresh" id="btn-refresh" title="${t('refresh')}"><ha-icon icon="mdi:refresh" style="--mdc-icon-size:20px;"></ha-icon></button>` : ''}
         </div>
 
         <div class="chips">
@@ -296,6 +327,7 @@ class XtraCard extends HTMLElement {
       </ha-card>
     `;
 
+    this.querySelector('#btn-refresh')?.addEventListener('click', ev => { ev.stopPropagation(); this._pressRefresh(e.refresh); });
     this.querySelector('#hdr-profile')?.addEventListener('click', () => this._moreInfo(e.profile));
     this.querySelector('#chip-receipts')?.addEventListener('click', () => this._moreInfo(e.receipt_count));
     this.querySelector('#chip-giftcards')?.addEventListener('click', () => this._moreInfo(e.gift_card_count));

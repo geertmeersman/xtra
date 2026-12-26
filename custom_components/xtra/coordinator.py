@@ -45,6 +45,12 @@ class XtraCoordinator(DataUpdateCoordinator):
         self.client = client
         self.entry = entry
         self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.data")
+        self._force_refresh = False
+
+    async def async_force_refresh(self) -> None:
+        """Force a full data refresh bypassing the cache."""
+        self._force_refresh = True
+        await self.async_request_refresh()
 
     async def async_load_stored_data(self) -> None:
         """Load persisted data from storage into self.data on startup."""
@@ -55,8 +61,10 @@ class XtraCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         """Fetch data from Xtra API."""
+        force = self._force_refresh
+        self._force_refresh = False
         try:
-            data = await self.client.get_data(previous=self.data)
+            data = await self.client.get_data(previous=self.data, force=force)
 
             # Persist updated session cookies if they changed
             cookies = self.client.get_session_cookies()
