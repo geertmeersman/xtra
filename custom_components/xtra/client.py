@@ -15,7 +15,7 @@ from .const import (
     ROUTE_RECEIPTS,
     ROUTE_ROOT,
 )
-from .exceptions import XtraApiError, XtraAuthError
+from .exceptions import XtraApiError, XtraAuthError, XtraIncompleteDataError
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -605,7 +605,7 @@ class XtraClient:
                     raise XtraAuthError(f"Session expired (HTTP {resp.status})")
                 if resp.status == 204:
                     _LOGGER.warning("HTTP 204 for %s - session may be incomplete", page)
-                    return {}
+                    raise XtraIncompleteDataError(f"HTTP 204 for {page}")
                 if resp.status != 200:
                     raise XtraApiError(f"HTTP {resp.status} for {url}")
                 return await resp.json(content_type=None)
@@ -627,11 +627,15 @@ class XtraClient:
         data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
         return data.get("giftCards", {})
 
-    async def get_data(
-        self, previous: dict | None = None, force: bool = False
-    ) -> dict:
+    async def get_data(self, previous: dict | None = None, force: bool = False) -> dict:
         """Fetch all data, using cache where possible."""
-        result = {"timestamp": datetime.now().isoformat()}
+        prev = previous or {}
+        prev_profile = prev.get("profile") or {}
+        prev_receipts = prev.get("receipts") or {}
+        prev_gift_cards = prev.get("gift_cards") or {}
+
+        result = {"timestamp": prev.get("timestamp") or datetime.now().isoformat()}
+
         # After restart: __session may be expired, try silent flow first
         if not self._session:
             _LOGGER.debug("No __session, attempting silent flow")
@@ -640,68 +644,83 @@ class XtraClient:
         await self._do_stepup()
 
         # Profile: fetch once per day
-        prev_ts = (previous or {}).get("timestamp", "")
-        profile_age_hours = 0
+        prev_ts = prev.get("timestamp", "")
+        profile_age_hours = 0.0
         if prev_ts:
             try:
                 age = datetime.now() - datetime.fromisoformat(prev_ts)
                 profile_age_hours = age.total_seconds() / 3600
             except ValueError:
                 pass
-        if force or not previous or profile_age_hours >= 24:
+
+        if force or not prev_profile or profile_age_hours >= 24:
             try:
-                result["profile"] = await self.get_profile()
+                profile = await self.get_profile()
+                if profile:
+                    result["profile"] = profile
+                    result["timestamp"] = datetime.now().isoformat()
+                else:
+                    _LOGGER.warning("Empty profile response, keeping cached profile")
+                    result["profile"] = prev_profile
             except XtraAuthError:
                 raise
             except Exception as err:  # noqa: BLE001
                 _LOGGER.warning("Failed to fetch profile: %s", err)
-                result["profile"] = (previous or {}).get("profile", {})
+                result["profile"] = prev_profile
         else:
-            result["profile"] = previous["profile"]
+            result["profile"] = prev_profile
             _LOGGER.debug("Profile cached (age %.1fh < 24h)", profile_age_hours)
 
         # Receipts: fetch only if count changed or no previous data
         try:
             receipts_data = await self._fetch_remix("receipts", ROUTE_RECEIPTS)
-            receipts = receipts_data.get("receiptsResponse", {})
-            new_count = receipts.get("totalCount")
-            prev_count = (previous or {}).get("receipts", {}).get("totalCount")
-            if force or new_count != prev_count or not previous:
-                result["receipts"] = receipts
-                _LOGGER.debug(
-                    "Receipts refreshed (count: %s -> %s)", prev_count, new_count
-                )
+            receipts = receipts_data.get("receiptsResponse") or {}
+            if not receipts:
+                _LOGGER.warning("Empty receipts response, keeping cached receipts")
+                result["receipts"] = prev_receipts
             else:
-                result["receipts"] = previous["receipts"]
-                _LOGGER.debug("Receipts cached (count unchanged: %s)", new_count)
+                new_count = receipts.get("totalCount")
+                prev_count = prev_receipts.get("totalCount")
+                if force or new_count != prev_count or not prev_receipts:
+                    result["receipts"] = receipts
+                    _LOGGER.debug(
+                        "Receipts refreshed (count: %s -> %s)", prev_count, new_count
+                    )
+                else:
+                    result["receipts"] = prev_receipts
+                    _LOGGER.debug("Receipts cached (count unchanged: %s)", new_count)
         except XtraAuthError:
             raise
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Failed to fetch receipts: %s", err)
-            result["receipts"] = (previous or {}).get("receipts", {})
+            result["receipts"] = prev_receipts
 
         # Gift cards: fetch only if count changed or no previous data
         try:
             gc_data = await self._fetch_remix("gift-cards", ROUTE_GIFT_CARDS)
-            gift_cards = gc_data.get("giftCards", {})
-            new_gc_count = len(gift_cards.get("validGiftCards", []))
-            prev_gc_count = len(
-                (previous or {}).get("gift_cards", {}).get("validGiftCards", [])
-            )
-            if force or new_gc_count != prev_gc_count or not previous:
-                result["gift_cards"] = gift_cards
-                _LOGGER.debug(
-                    "Gift cards refreshed (count: %s -> %s)",
-                    prev_gc_count,
-                    new_gc_count,
-                )
+            gift_cards = gc_data.get("giftCards") or {}
+            if not gift_cards:
+                _LOGGER.warning("Empty gift cards response, keeping cached gift cards")
+                result["gift_cards"] = prev_gift_cards
             else:
-                result["gift_cards"] = previous["gift_cards"]
-                _LOGGER.debug("Gift cards cached (count unchanged: %s)", new_gc_count)
+                new_gc_count = len(gift_cards.get("validGiftCards", []))
+                prev_gc_count = len(prev_gift_cards.get("validGiftCards", []))
+                if force or new_gc_count != prev_gc_count or not prev_gift_cards:
+                    result["gift_cards"] = gift_cards
+                    _LOGGER.debug(
+                        "Gift cards refreshed (count: %s -> %s)",
+                        prev_gc_count,
+                        new_gc_count,
+                    )
+                else:
+                    result["gift_cards"] = prev_gift_cards
+                    _LOGGER.debug(
+                        "Gift cards cached (count unchanged: %s)", new_gc_count
+                    )
         except XtraAuthError:
             raise
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Failed to fetch gift_cards: %s", err)
-            result["gift_cards"] = (previous or {}).get("gift_cards", {})
+            result["gift_cards"] = prev_gift_cards
 
         return result

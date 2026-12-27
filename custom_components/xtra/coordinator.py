@@ -45,12 +45,6 @@ class XtraCoordinator(DataUpdateCoordinator):
         self.client = client
         self.entry = entry
         self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.data")
-        self._force_refresh = False
-
-    async def async_force_refresh(self) -> None:
-        """Force a full data refresh bypassing the cache."""
-        self._force_refresh = True
-        await self.async_request_refresh()
 
     async def async_load_stored_data(self) -> None:
         """Load persisted data from storage into self.data on startup."""
@@ -87,7 +81,21 @@ class XtraCoordinator(DataUpdateCoordinator):
                 )
                 _LOGGER.debug("Updated session cookies in config entry")
 
-            await self._store.async_save(data)
+            # Preserve previously known sections if a section came back empty
+            prev = self.data if isinstance(self.data, dict) else {}
+            if prev:
+                for key in ("profile", "receipts", "gift_cards"):
+                    if not data.get(key) and prev.get(key):
+                        data[key] = prev[key]
+                if not data.get("timestamp") and prev.get("timestamp"):
+                    data["timestamp"] = prev["timestamp"]
+
+            # Only persist to Store if at least one real section is present
+            if data.get("profile") or data.get("receipts") or data.get("gift_cards"):
+                await self._store.async_save(data)
+            else:
+                _LOGGER.warning("Skipping store save: no valid Xtra data available")
+
             return data
 
         except XtraAuthError as err:
@@ -97,7 +105,7 @@ class XtraCoordinator(DataUpdateCoordinator):
                 _LOGGER.warning("API error, returning stored data: %s", err)
                 return self.data
             raise UpdateFailed(f"API error: {err}") from err
-        except Exception as err:
+        except Exception as err:  # noqa: BLE001
             if self.data:
                 _LOGGER.warning("Unexpected error, returning stored data: %s", err)
                 return self.data
