@@ -1,13 +1,21 @@
 {
   "domain": "xtra",
   "name": "Xtra (Colruyt Group)",
-  "codeowners": ["@geertmeersman"],
+  "codeowners": [
+    "@geertmeersman"
+  ],
   "config_flow": true,
-  "dependencies": ["http", "lovelace"],
+  "dependencies": [
+    "http",
+    "lovelace"
+  ],
   "documentation": "https://github.com/geertmeersman/xtra",
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/geertmeersman/xtra/issues",
   "requirements": [],
+  "categories": [
+    "shopping"
+  ],
   "version": "v1.4.1"
 }
