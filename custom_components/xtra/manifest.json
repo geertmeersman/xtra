@@ -1,6 +1,7 @@
 {
   "domain": "xtra",
   "name": "Xtra (Colruyt Group)",
+  "categories": ["productivity_information.shopping_groceries", "finance"],
   "codeowners": ["@geertmeersman"],
   "config_flow": true,
   "dependencies": ["http", "lovelace"],
@@ -9,6 +10,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/geertmeersman/xtra/issues",
   "requirements": [],
-  "categories": ["productivity_information.shopping_groceries", "finance"],
   "version": "v1.4.1"
 }
