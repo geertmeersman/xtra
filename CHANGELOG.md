@@ -1,5 +1,14 @@
 # Changelog
 
+## [v1.4.2](https://github.com/geertmeersman/xtra/tree/v1.4.2) (2026-12-27)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.1...v1.4.2)
+
+**Merged pull requests:**
+
+- fix: resolve hacs.json validation error [\#10](https://github.com/geertmeersman/xtra/pull/10) ([geertmeersman](https://github.com/geertmeersman))
+- fix: add CONFIG\_SCHEMA for config entry-only integration [\#9](https://github.com/geertmeersman/xtra/pull/9) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.4.1](https://github.com/geertmeersman/xtra/tree/v1.4.1) (2026-12-27)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.0...v1.4.1)
