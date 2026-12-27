@@ -10,5 +10,5 @@
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/geertmeersman/xtra/issues",
   "requirements": [],
-  "version": "v1.4.2"
+  "version": "v1.4.3"
 }

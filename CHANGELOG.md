@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.4.3](https://github.com/geertmeersman/xtra/tree/v1.4.3) (2026-12-27)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.2...v1.4.3)
+
+**Merged pull requests:**
+
+- fix: force refresh in coordinator [\#11](https://github.com/geertmeersman/xtra/pull/11) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.4.2](https://github.com/geertmeersman/xtra/tree/v1.4.2) (2026-12-27)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.1...v1.4.2)
