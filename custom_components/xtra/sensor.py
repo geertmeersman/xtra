@@ -69,12 +69,13 @@ class XtraProfileSensor(XtraEntity, SensorEntity):
         """Return profile attributes."""
         profile = (self.coordinator.data or {}).get("profile", {})
         addr = profile.get("formattedAddress", {})
+        phones = profile.get("formattedPhone") or []
         return {
             "first_name": profile.get("firstName"),
             "last_name": profile.get("lastName"),
             "date_of_birth": _fmt_dob(profile.get("dateOfBirth")),
             "gender": profile.get("genderCode"),
-            "phone": profile.get("formattedPhone", [""])[0],
+            "phone": phones[0] if phones else None,
             "address": f"{addr.get('streetAddress', '').strip()}, {addr.get('livingPlace', '').strip()}",
             "eco_id": profile.get("ecoId"),
             "cbh_id": profile.get("cbhId"),
