@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.4.1](https://github.com/geertmeersman/xtra/tree/v1.4.1) (2026-12-27)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.0...v1.4.1)
+
+**Merged pull requests:**
+
+- fix\(coordinator\): preserve cached data on HTTP 204 and empty responses [\#8](https://github.com/geertmeersman/xtra/pull/8) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.4.0](https://github.com/geertmeersman/xtra/tree/v1.4.0) (2026-12-26)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.3.0...v1.4.0)
