@@ -45,6 +45,7 @@ class XtraCoordinator(DataUpdateCoordinator):
         self.client = client
         self.entry = entry
         self._store = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}.data")
+        self._force_refresh = False
 
     async def async_load_stored_data(self) -> None:
         """Load persisted data from storage into self.data on startup."""
@@ -55,7 +56,7 @@ class XtraCoordinator(DataUpdateCoordinator):
 
     async def _async_update_data(self):
         """Fetch data from Xtra API."""
-        force = self._force_refresh
+        force = getattr(self, "_force_refresh", False)
         self._force_refresh = False
         try:
             data = await self.client.get_data(previous=self.data, force=force)
