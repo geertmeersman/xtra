@@ -54,6 +54,11 @@ class XtraCoordinator(DataUpdateCoordinator):
             self.data = stored
             _LOGGER.debug("Loaded stored data (%d keys)", len(stored))
 
+    async def async_force_refresh(self) -> None:
+        """Force an immediate refresh bypassing cached/throttled state."""
+        self._force_refresh = True
+        await self.async_request_refresh()
+
     async def _async_update_data(self):
         """Fetch data from Xtra API."""
         force = getattr(self, "_force_refresh", False)
