@@ -1,5 +1,13 @@
 # Changelog
 
+## [v1.4.5](https://github.com/geertmeersman/xtra/tree/v1.4.5) (2026-12-29)
+
+[Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.4...v1.4.5)
+
+**Merged pull requests:**
+
+- fix: address security, privacy, and config flow review feedback [\#13](https://github.com/geertmeersman/xtra/pull/13) ([geertmeersman](https://github.com/geertmeersman))
+
 ## [v1.4.4](https://github.com/geertmeersman/xtra/tree/v1.4.4) (2026-12-28)
 
 [Full Changelog](https://github.com/geertmeersman/xtra/compare/v1.4.3...v1.4.4)
