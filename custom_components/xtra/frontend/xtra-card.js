@@ -189,8 +189,8 @@ class XtraCard extends HTMLElement {
             <div class="gc-info">
               <div class="gc-name">${_esc(c.name || '')}</div>
               <div class="gc-meta">
-                ${c.valid_until ? `<span>${t('valid_until')} ${_formatDate(c.valid_until, this._hass)}</span>` : ''}
-                ${daysLeft !== null ? `<span style="color:${urgent ? 'var(--error-color,#e05c6a)' : 'var(--secondary-text-color)'};">${daysLeft} ${t('days_left')}</span>` : ''}
+                ${c.valid_until ? `<span>${t('valid_until')} ${_esc(_formatDate(c.valid_until, this._hass))}</span>` : ''}
+                ${daysLeft !== null ? `<span style="color:${urgent ? 'var(--error-color,#e05c6a)' : 'var(--secondary-text-color)'};">${_esc(daysLeft)} ${t('days_left')}</span>` : ''}
               </div>
             </div>
             <div class="gc-balance">${c.available_budget != null ? `€ ${Number(c.available_budget).toFixed(2)}` : ''}</div>
@@ -276,7 +276,7 @@ class XtraCard extends HTMLElement {
           </div>
           <div class="header-text">
             <div class="header-name">${_esc(firstName)} ${_esc(lastName)}</div>
-            <div class="header-sub">${_esc(cbhId)}${dob ? ` · ${_formatDate(dob, this._hass)}` : ''}</div>
+            <div class="header-sub">${_esc(cbhId)}${dob ? ` · ${_esc(_formatDate(dob, this._hass))}` : ''}</div>
           </div>
           ${e.refresh ? `<button class="btn-refresh" id="btn-refresh" title="${t('refresh')}"><ha-icon icon="mdi:refresh" style="--mdc-icon-size:20px;"></ha-icon></button>` : ''}
         </div>
@@ -313,7 +313,7 @@ class XtraCard extends HTMLElement {
                 <span class="row-label">${_esc(r.shop || '')}</span>
                 <span class="row-value">€ ${Number(r.amount).toFixed(2)}</span>
                 ${r.discount && Number(r.discount) > 0 ? `<span style="font-size:0.8em;color:var(--success-color,#4caf50);margin-left:4px;">-€ ${Number(r.discount).toFixed(2)}</span>` : ''}
-                <span style="font-size:0.75em;color:var(--secondary-text-color);margin-left:auto;">${_formatDate(r.date, this._hass)}</span>
+                <span style="font-size:0.75em;color:var(--secondary-text-color);margin-left:auto;">${_esc(_formatDate(r.date, this._hass))}</span>
               </div>`).join('');
           })()}
         </div>` : ''}

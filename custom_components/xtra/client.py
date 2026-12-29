@@ -29,6 +29,14 @@ BROWSER_HEADERS = {
 }
 
 
+def _redact_url(url: str) -> str:
+    """Return scheme + host + path without query string or fragment."""
+    if not url:
+        return ""
+    parsed = urllib.parse.urlsplit(url)
+    return urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, "", ""))
+
+
 class XtraClient:
     """Client for the Xtra website API using session-based auth."""
 
@@ -119,7 +127,7 @@ class XtraClient:
 
         if not authorize_url or "login.myxtra.be" not in authorize_url:
             raise XtraAuthError(
-                f"Could not get authorize URL from BFF (got: {authorize_url[:100]!r})"
+                f"Could not get authorize URL from BFF (got: {_redact_url(authorize_url)!r})"
             )
 
         # Step 2: Load B2C login page
@@ -352,7 +360,9 @@ class XtraClient:
         ) as resp:
             self._extract_cookies(resp)
             authorize_url = resp.headers.get("Location", "")
-            _LOGGER.debug("profiel /login -> %s -> %s", resp.status, authorize_url[:80])
+            _LOGGER.debug(
+                "profiel /login -> %s -> %s", resp.status, _redact_url(authorize_url)
+            )
 
         if authorize_url and "login.myxtra.be" in authorize_url:
             async with http.get(
@@ -363,7 +373,7 @@ class XtraClient:
                 self._extract_cookies(resp)
                 callback_url = resp.headers.get("Location", "")
                 _LOGGER.debug(
-                    "B2C authorize -> %s -> %s", resp.status, callback_url[:80]
+                    "B2C authorize -> %s -> %s", resp.status, _redact_url(callback_url)
                 )
 
             if (
@@ -371,7 +381,7 @@ class XtraClient:
                 and "profiel.mijnxtra.be/callback" in callback_url
                 and "code=" in callback_url
             ):
-                _LOGGER.debug("profiel callback URL: %s", callback_url[:200])
+                _LOGGER.debug("profiel callback URL: %s", _redact_url(callback_url))
                 cookie_str = self._b2c_cookie_header()
                 _LOGGER.debug(
                     "profiel callback cookies: %s", list(self._b2c_cookies.keys())
@@ -395,7 +405,9 @@ class XtraClient:
                         self._extract_cookies(resp)
                         loc = resp.headers.get("Location", "")
                         _LOGGER.debug(
-                            "profiel callback step -> %s loc=%s", resp.status, loc[:80]
+                            "profiel callback step -> %s loc=%s",
+                            resp.status,
+                            _redact_url(loc),
                         )
                         for ch in resp.headers.getall("Set-Cookie", []):
                             if "__session=" in ch and "__session--bff" not in ch:
@@ -430,7 +442,9 @@ class XtraClient:
         ) as resp:
             self._extract_cookies(resp)
             authorize_url = resp.headers.get("Location", "")
-            _LOGGER.debug("profiel /login -> %s -> %s", resp.status, authorize_url[:80])
+            _LOGGER.debug(
+                "profiel /login -> %s -> %s", resp.status, _redact_url(authorize_url)
+            )
 
         if not authorize_url or "login.myxtra.be" not in authorize_url:
             _LOGGER.warning("No B2C URL from profiel /login")
@@ -443,7 +457,9 @@ class XtraClient:
         ) as resp:
             self._extract_cookies(resp)
             callback_url = resp.headers.get("Location", "")
-            _LOGGER.debug("B2C authorize -> %s -> %s", resp.status, callback_url[:80])
+            _LOGGER.debug(
+                "B2C authorize -> %s -> %s", resp.status, _redact_url(callback_url)
+            )
 
         if (
             resp.status != 302
@@ -451,7 +467,9 @@ class XtraClient:
             or "code=" not in callback_url
         ):
             _LOGGER.warning(
-                "Silent flow failed (status=%s, loc=%s)", resp.status, callback_url[:80]
+                "Silent flow failed (status=%s, loc=%s)",
+                resp.status,
+                _redact_url(callback_url),
             )
             return
 

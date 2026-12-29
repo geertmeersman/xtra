@@ -17,17 +17,6 @@ from .entity import XtraEntity
 _LOGGER = logging.getLogger(__name__)
 
 
-def _fmt_dob(iso: str | None) -> str | None:
-    """Format ISO date (YYYY-MM-DD) to dd/mm/yyyy."""
-    if not iso:
-        return None
-    try:
-        y, m, d = iso.split("-")
-        return f"{d}/{m}/{y}"
-    except (ValueError, AttributeError):
-        return iso
-
-
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -68,15 +57,10 @@ class XtraProfileSensor(XtraEntity, SensorEntity):
     def extra_state_attributes(self) -> dict:
         """Return profile attributes."""
         profile = (self.coordinator.data or {}).get("profile", {})
-        addr = profile.get("formattedAddress", {})
-        phones = profile.get("formattedPhone") or []
         return {
             "first_name": profile.get("firstName"),
             "last_name": profile.get("lastName"),
-            "date_of_birth": _fmt_dob(profile.get("dateOfBirth")),
             "gender": profile.get("genderCode"),
-            "phone": phones[0] if phones else None,
-            "address": f"{addr.get('streetAddress', '').strip()}, {addr.get('livingPlace', '').strip()}",
             "eco_id": profile.get("ecoId"),
             "cbh_id": profile.get("cbhId"),
             "language": profile.get("communicationLanguage"),
@@ -132,7 +116,7 @@ class XtraLastReceiptSensor(XtraEntity, SensorEntity):
         """Return last receipt attributes."""
         item = self._get_latest()
         receipts = (self.coordinator.data or {}).get("receipts", {})
-        all_items = [
+        recent_receipts = [
             {
                 "shop": i.get("commercialName"),
                 "date": i.get("timestampCreatedOnBill"),
@@ -142,13 +126,13 @@ class XtraLastReceiptSensor(XtraEntity, SensorEntity):
             }
             for s in receipts.get("sections", [])
             for i in s.get("items", [])
-        ]
+        ][:10]
         return {
             "shop": item.get("commercialName"),
             "date": item.get("timestampCreatedOnBill"),
             "discount": item.get("totalDiscountInclVAT"),
             "receipt_id": item.get("receiptIdentifier"),
-            "recent_receipts": all_items,
+            "recent_receipts": recent_receipts,
         }
 
 
